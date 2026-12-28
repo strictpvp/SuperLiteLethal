@@ -5,6 +5,7 @@
     <RootNamespace>SuperLiteLethal</RootNamespace>
     <Version>0.17.0</Version>
     <LangVersion>10</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>disable</Nullable>
     <DebugType>none</DebugType>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
@@ -16,6 +17,10 @@
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
     <Reference Include="$(BepInExCore)/BepInEx.dll" Private="false" />
+    <!-- 렌더러를 다시 짜려면 HDRP의 비공개 멤버가 필요하다. -->
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+    <Publicize Include="Unity.RenderPipelines.HighDefinition.Runtime" PublicizeTarget="All" PublicizeCompilerGenerated="false" IncludeOriginalAttributesAttribute="true" Strip="false" />
+    <Publicize Include="Unity.RenderPipelines.Core.Runtime" PublicizeTarget="All" PublicizeCompilerGenerated="false" IncludeOriginalAttributesAttribute="true" Strip="false" />
     <PackageReference Include="HarmonyX" Version="2.9.0" PrivateAssets="all" ExcludeAssets="runtime" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseGameLibs)' == 'true'">

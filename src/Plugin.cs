@@ -34,6 +34,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> quickExit = Config.Bind("Startup", "QuickExit", true, "게임을 끌 때 저장이 끝나면 메모리 정리를 기다리지 않고 바로 닫는다");
             ConfigEntry<bool> loadingDisplay = Config.Bind("HUD", "ShowLoadingProgress", true, "행성을 불러올 때 오른쪽 아래에 진행률과 플레이어별 로딩 상태를 띄운다. 진행률은 어림값이다");
             ConfigEntry<bool> shadowReuse = Config.Bind("Experimental", "ReuseShadows", false, "실험용. 던전 조명의 벽과 바닥 그림자를 저장해 두고 움직이는 것의 그림자만 매 프레임 그린다. 그림자가 이상하면 끈다");
+            ConfigEntry<bool> leanFrame = Config.Bind("Experimental", "LeanRenderer", false, "실험용. HDRP의 프레임 구성을 이 모드가 다시 짠 것으로 바꾼다. 화면이 이상하면 끈다");
             ConfigEntry<bool> unusedPasses = Config.Bind("GPU", "SkipUnusedPasses", true, "화면에 쓰이지 않는 렌더링 단계(모션 벡터, 피부 산란 버퍼)를 끈다. 쓰이는 상황이면 자동으로 다시 켠다");
 
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "로딩 중에 프레임마다 더 많은 작업을 해서 배와 행성을 빨리 불러온다. 로딩 중 화면은 더 끊길 수 있다");
@@ -51,6 +52,7 @@ namespace SuperLiteLethal
             if (nodeSorting.Value) TryPatch("FasterNodeSorting", () => NodeSorting.Patch(harmony));
             if (idleObjects.Value) TryPatch("IdleWorldObjects", () => IdleWorldObjects.Patch(harmony));
             if (quickExit.Value) TryPatch("QuickExit", () => QuickExit.Patch(harmony));
+            if (leanFrame.Value) TryPatch("LeanRenderer", () => LeanFrame.Patch(harmony));
             if (hideLogs.Value) Debug.unityLogger.filterLogType = LogType.Warning;
 
             // 게임이 BepInEx 오브젝트를 지워도 살아남도록 별도 오브젝트를 쓴다.
