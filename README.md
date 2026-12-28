@@ -15,4 +15,4 @@ dotnet build -c Release -p:BepInExCore=<BepInEx/core 경로> -o out
 
 게임이 설치된 폴더를 쓰려면 `-p:Managed=<Lethal Company_Data/Managed 경로>`를 붙입니다. 없으면 NuGet의 `LethalCompany.GameLibs.Steam`으로 빌드합니다.
 
-푸시할 때마다 GitHub Actions가 빌드한 DLL을 Artifacts에 올립니다. `v0.14.0`처럼 버전과 같은 태그를 푸시하면 릴리스도 만듭니다.
+`main`에 푸시할 때마다 GitHub Actions가 빌드한 DLL을 `latest` pre-release에 올립니다. 이전 빌드는 새 빌드로 바뀝니다.

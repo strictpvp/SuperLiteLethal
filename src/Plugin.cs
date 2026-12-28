@@ -7,14 +7,13 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.14.0")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.15.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
 
         internal static ManualLogSource Log { get; private set; }
         internal static ConfigEntry<bool> DisableVSync { get; private set; }
-        internal static ConfigEntry<int> FrameCap { get; private set; }
         internal static ConfigEntry<bool> ReduceInputLag { get; private set; }
         internal static ConfigEntry<bool> LimitPhysicsCatchUp { get; private set; }
         internal static ConfigEntry<bool> ShowFps { get; private set; }
@@ -34,12 +33,12 @@ namespace SuperLiteLethal
             ConfigEntry<bool> nodeSorting = Config.Bind("CPU", "FasterNodeSorting", true, "적이 길을 고를 때 노드 위치를 한 번씩만 읽어 정렬한다. 주로 호스트에 효과가 있다");
             LimitPhysicsCatchUp = Config.Bind("CPU", "LimitPhysicsCatchUp", true, "멈칫한 다음 프레임에 밀린 물리 계산이 몰리지 않게 한 번에 최대 0.1초만 따라잡는다. 10 FPS 아래에서는 게임이 그만큼 느리게 흐른다");
             ConfigEntry<bool> quickStart = Config.Bind("Startup", "SkipLaunchScreen", true, "실행 모드를 온라인으로 자동 선택하고 바로 메인 화면으로 간다. LAN으로 하려면 끈다");
+            ConfigEntry<bool> quickExit = Config.Bind("Startup", "QuickExit", true, "게임을 끌 때 저장이 끝나면 메모리 정리를 기다리지 않고 바로 닫는다");
             ConfigEntry<bool> loadingDisplay = Config.Bind("HUD", "ShowLoadingProgress", true, "행성을 불러올 때 오른쪽 아래에 진행률과 플레이어별 로딩 상태를 띄운다. 진행률은 어림값이다");
             ConfigEntry<bool> shadowReuse = Config.Bind("Experimental", "ReuseShadows", false, "실험용. 던전 조명의 벽과 바닥 그림자를 저장해 두고 움직이는 것의 그림자만 매 프레임 그린다. 그림자가 이상하면 끈다");
             ConfigEntry<bool> unusedPasses = Config.Bind("GPU", "SkipUnusedPasses", true, "화면에 쓰이지 않는 렌더링 단계(모션 벡터, 피부 산란 버퍼)를 끈다. 쓰이는 상황이면 자동으로 다시 켠다");
-            DisableVSync = Config.Bind("FrameRate", "DisableVSync", true, "V-Sync를 끄고 FrameCap으로 제한한다");
+            DisableVSync = Config.Bind("FrameRate", "DisableVSync", true, "V-Sync를 끈다. 최대 FPS는 게임 설정의 프레임 제한을 따른다");
             ReduceInputLag = Config.Bind("FrameRate", "ReduceInputLag", true, "GPU 앞에서 기다리는 프레임을 1장으로 줄여 마우스와 키 반응을 빠르게 한다. FPS가 조금 내려갈 수 있다. 끄면 게임을 다시 켜야 원래대로 돌아간다");
-            FrameCap = Config.Bind("FrameRate", "FrameCap", 60, new ConfigDescription("V-Sync를 껐을 때의 최대 FPS", new AcceptableValueRange<int>(30, 250)));
 
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "로딩 중에 프레임마다 더 많은 작업을 해서 배와 행성을 빨리 불러온다. 로딩 중 화면은 더 끊길 수 있다");
             ShowFps = Config.Bind("HUD", "ShowFps", true, "화면 구석에 FPS를 띄운다. 게임 중에 바꿔도 바로 적용된다");
@@ -56,6 +55,7 @@ namespace SuperLiteLethal
             if (nodeSorting.Value) TryPatch("FasterNodeSorting", () => NodeSorting.Patch(harmony));
             if (idleObjects.Value) TryPatch("IdleWorldObjects", () => IdleWorldObjects.Patch(harmony));
             if (quickStart.Value) TryPatch("SkipLaunchScreen", () => QuickStart.Patch(harmony));
+            if (quickExit.Value) TryPatch("QuickExit", () => QuickExit.Patch(harmony));
             if (hideLogs.Value) Debug.unityLogger.filterLogType = LogType.Warning;
 
             // 게임이 BepInEx 오브젝트를 지워도 살아남도록 별도 오브젝트를 쓴다.
