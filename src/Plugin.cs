@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.15.0")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.16.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
@@ -32,7 +32,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> redundantUpdates = Config.Bind("CPU", "SkipRedundantUpdates", true, "멈춰 있는 배 안 가구, 조준 안내 문구, 이미 사라진 화면 효과를 매 프레임 다시 계산하지 않는다");
             ConfigEntry<bool> nodeSorting = Config.Bind("CPU", "FasterNodeSorting", true, "적이 길을 고를 때 노드 위치를 한 번씩만 읽어 정렬한다. 주로 호스트에 효과가 있다");
             LimitPhysicsCatchUp = Config.Bind("CPU", "LimitPhysicsCatchUp", true, "멈칫한 다음 프레임에 밀린 물리 계산이 몰리지 않게 한 번에 최대 0.1초만 따라잡는다. 10 FPS 아래에서는 게임이 그만큼 느리게 흐른다");
-            ConfigEntry<bool> quickStart = Config.Bind("Startup", "SkipLaunchScreen", true, "실행 모드를 온라인으로 자동 선택하고 바로 메인 화면으로 간다. LAN으로 하려면 끈다");
+            ConfigEntry<bool> quickStart = Config.Bind("Startup", "SkipLaunchScreen", true, "실행 모드 창 대신 로딩 화면을 띄우고 온라인으로 바로 메인 화면에 간다. LAN으로 하려면 끈다");
             ConfigEntry<bool> quickExit = Config.Bind("Startup", "QuickExit", true, "게임을 끌 때 저장이 끝나면 메모리 정리를 기다리지 않고 바로 닫는다");
             ConfigEntry<bool> loadingDisplay = Config.Bind("HUD", "ShowLoadingProgress", true, "행성을 불러올 때 오른쪽 아래에 진행률과 플레이어별 로딩 상태를 띄운다. 진행률은 어림값이다");
             ConfigEntry<bool> shadowReuse = Config.Bind("Experimental", "ReuseShadows", false, "실험용. 던전 조명의 벽과 바닥 그림자를 저장해 두고 움직이는 것의 그림자만 매 프레임 그린다. 그림자가 이상하면 끈다");
@@ -54,7 +54,6 @@ namespace SuperLiteLethal
             if (redundantUpdates.Value) TryPatch("SkipRedundantUpdates", () => RedundantUpdates.Patch(harmony));
             if (nodeSorting.Value) TryPatch("FasterNodeSorting", () => NodeSorting.Patch(harmony));
             if (idleObjects.Value) TryPatch("IdleWorldObjects", () => IdleWorldObjects.Patch(harmony));
-            if (quickStart.Value) TryPatch("SkipLaunchScreen", () => QuickStart.Patch(harmony));
             if (quickExit.Value) TryPatch("QuickExit", () => QuickExit.Patch(harmony));
             if (hideLogs.Value) Debug.unityLogger.filterLogType = LogType.Warning;
 
@@ -63,6 +62,14 @@ namespace SuperLiteLethal
             DontDestroyOnLoad(host);
             host.AddComponent<FrameRate>();
             host.AddComponent<FpsDisplay>();
+            if (quickStart.Value)
+            {
+                TryPatch("SkipLaunchScreen", () =>
+                {
+                    QuickStart.Patch(harmony);
+                    host.AddComponent<StartupScreen>();
+                });
+            }
             if (fasterLoading.Value)
             {
                 TryPatch("FasterLoading", () => FasterLoading.Patch(harmony));
