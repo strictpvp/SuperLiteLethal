@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>SuperLiteLethal</AssemblyName>
+    <RootNamespace>SuperLiteLethal</RootNamespace>
+    <Version>0.14.0</Version>
+    <LangVersion>10</LangVersion>
+    <Nullable>disable</Nullable>
+    <DebugType>none</DebugType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Managed Condition="'$(Managed)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Lethal Company/Lethal Company_Data/Managed</Managed>
+    <BepInExCore Condition="'$(BepInExCore)' == ''">$(HOME)/.local/share/com.kesomannen.gale/lethal-company/profiles/1/BepInEx/core</BepInExCore>
+    <!-- 게임이 설치되어 있지 않으면(GitHub Actions 등) 공개 참조 패키지로 빌드한다. -->
+    <UseGameLibs Condition="'$(UseGameLibs)' == '' And !Exists('$(Managed)/Assembly-CSharp.dll')">true</UseGameLibs>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <Reference Include="$(BepInExCore)/BepInEx.dll" Private="false" />
+    <PackageReference Include="HarmonyX" Version="2.9.0" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseGameLibs)' == 'true'">
+    <PackageReference Include="LethalCompany.GameLibs.Steam" Version="81.0.5-ngd.0" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseGameLibs)' != 'true'">
+    <Reference Include="$(Managed)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(Managed)/DunGen.dll" Private="false" />
+    <Reference Include="$(Managed)/Unity.*.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.*.dll" Private="false" />
+  </ItemGroup>
+  <!-- 배포용 파일 이름에 버전을 붙인다. 어셈블리 이름은 그대로 둔다. -->
+  <Target Name="AddVersionToFileName" AfterTargets="Build">
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll" DestinationFiles="$(OutDir)$(AssemblyName)-$(Version).dll" />
+  </Target>
+</Project>

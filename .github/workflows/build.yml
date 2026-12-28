@@ -1,0 +1,60 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BEPINEX_VERSION: 5.4.23.5
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Check versions
+        id: version
+        run: |
+          version=$(dotnet msbuild SuperLiteLethal.csproj -getProperty:Version)
+          grep -qF "\"SuperLiteLethal\", \"$version\"" src/Plugin.cs || { echo "::error::Plugin.cs and SuperLiteLethal.csproj have different versions"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then echo "::error::Tag $GITHUB_REF_NAME does not match version $version"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Download BepInEx
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bepinex.zip" "https://github.com/BepInEx/BepInEx/releases/download/v$BEPINEX_VERSION/BepInEx_win_x64_$BEPINEX_VERSION.zip"
+          unzip -q "$RUNNER_TEMP/bepinex.zip" -d "$RUNNER_TEMP/bepinex"
+      - name: Build
+        run: dotnet build -c Release -p:BepInExCore="$RUNNER_TEMP/bepinex/BepInEx/core" -o out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SuperLiteLethal-${{ steps.version.outputs.version }}
+          path: out/SuperLiteLethal-*.dll
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SuperLiteLethal-${{ needs.build.outputs.version }}
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" SuperLiteLethal-*.dll --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

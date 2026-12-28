@@ -1,0 +1,95 @@
+using TMPro;
+using UnityEngine;
+
+namespace SuperLiteLethal
+{
+    public enum ScreenCorner
+    {
+        TopLeft,
+        TopRight,
+        BottomLeft,
+        BottomRight
+    }
+
+    /// <summary>화면 구석에 FPS를 띄운다. 설정은 게임 중에 바꿔도 바로 적용된다.</summary>
+    public sealed class FpsDisplay : MonoBehaviour
+    {
+        private const float RefreshSeconds = 0.5f;
+        private const float Margin = 12f;
+
+        private static readonly Color HudOrange = new Color(1f, 0.42f, 0.05f, 0.9f);
+
+        private GameObject canvasObject;
+        private TextMeshProUGUI label;
+        private bool usesHudFont;
+        private float elapsed;
+        private int frames;
+
+        private void Update()
+        {
+            if (!Plugin.ShowFps.Value)
+            {
+                if (canvasObject != null && canvasObject.activeSelf) canvasObject.SetActive(false);
+                return;
+            }
+            if (canvasObject == null) Create();
+            if (!canvasObject.activeSelf)
+            {
+                canvasObject.SetActive(true);
+                elapsed = 0f;
+                frames = 0;
+            }
+
+            elapsed += Time.unscaledDeltaTime;
+            frames++;
+            if (elapsed < RefreshSeconds) return;
+            UseHudFont();
+            Place();
+            // 숫자를 바로 넣는 SetText는 문자열을 새로 만들지 않는다.
+            label.SetText("{0} FPS", Mathf.RoundToInt(frames / elapsed));
+            elapsed = 0f;
+            frames = 0;
+        }
+
+        private void Create()
+        {
+            canvasObject = new GameObject("SuperLiteLethal FPS");
+            canvasObject.transform.SetParent(transform, false);
+            Canvas canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 1000;
+
+            var textObject = new GameObject("Text");
+            textObject.transform.SetParent(canvasObject.transform, false);
+            label = textObject.AddComponent<TextMeshProUGUI>();
+            label.color = HudOrange;
+            label.raycastTarget = false;
+            label.enableWordWrapping = false;
+            label.rectTransform.sizeDelta = new Vector2(200f, 40f);
+            Place();
+        }
+
+        private void UseHudFont()
+        {
+            if (usesHudFont || HUDManager.Instance == null || HUDManager.Instance.weightCounter == null) return;
+            label.font = HUDManager.Instance.weightCounter.font;
+            usesHudFont = true;
+        }
+
+        private void Place()
+        {
+            ScreenCorner corner = Plugin.FpsCorner.Value;
+            bool right = corner == ScreenCorner.TopRight || corner == ScreenCorner.BottomRight;
+            bool top = corner == ScreenCorner.TopLeft || corner == ScreenCorner.TopRight;
+            var anchor = new Vector2(right ? 1f : 0f, top ? 1f : 0f);
+            RectTransform rect = label.rectTransform;
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = anchor;
+            rect.anchoredPosition = new Vector2(right ? -Margin : Margin, top ? -Margin : Margin);
+            label.fontSize = Mathf.Max(14f, Screen.height / 45f);
+            if (top) label.alignment = right ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
+            else label.alignment = right ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.BottomLeft;
+        }
+    }
+}
