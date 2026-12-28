@@ -3,7 +3,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>SuperLiteLethal</AssemblyName>
     <RootNamespace>SuperLiteLethal</RootNamespace>
-    <Version>0.16.0</Version>
+    <Version>0.17.0</Version>
     <LangVersion>10</LangVersion>
     <Nullable>disable</Nullable>
     <DebugType>none</DebugType>

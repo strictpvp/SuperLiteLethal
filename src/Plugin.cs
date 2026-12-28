@@ -7,14 +7,12 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.16.0")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.17.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
 
         internal static ManualLogSource Log { get; private set; }
-        internal static ConfigEntry<bool> DisableVSync { get; private set; }
-        internal static ConfigEntry<bool> ReduceInputLag { get; private set; }
         internal static ConfigEntry<bool> LimitPhysicsCatchUp { get; private set; }
         internal static ConfigEntry<bool> ShowFps { get; private set; }
         internal static ConfigEntry<ScreenCorner> FpsCorner { get; private set; }
@@ -37,8 +35,6 @@ namespace SuperLiteLethal
             ConfigEntry<bool> loadingDisplay = Config.Bind("HUD", "ShowLoadingProgress", true, "행성을 불러올 때 오른쪽 아래에 진행률과 플레이어별 로딩 상태를 띄운다. 진행률은 어림값이다");
             ConfigEntry<bool> shadowReuse = Config.Bind("Experimental", "ReuseShadows", false, "실험용. 던전 조명의 벽과 바닥 그림자를 저장해 두고 움직이는 것의 그림자만 매 프레임 그린다. 그림자가 이상하면 끈다");
             ConfigEntry<bool> unusedPasses = Config.Bind("GPU", "SkipUnusedPasses", true, "화면에 쓰이지 않는 렌더링 단계(모션 벡터, 피부 산란 버퍼)를 끈다. 쓰이는 상황이면 자동으로 다시 켠다");
-            DisableVSync = Config.Bind("FrameRate", "DisableVSync", true, "V-Sync를 끈다. 최대 FPS는 게임 설정의 프레임 제한을 따른다");
-            ReduceInputLag = Config.Bind("FrameRate", "ReduceInputLag", true, "GPU 앞에서 기다리는 프레임을 1장으로 줄여 마우스와 키 반응을 빠르게 한다. FPS가 조금 내려갈 수 있다. 끄면 게임을 다시 켜야 원래대로 돌아간다");
 
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "로딩 중에 프레임마다 더 많은 작업을 해서 배와 행성을 빨리 불러온다. 로딩 중 화면은 더 끊길 수 있다");
             ShowFps = Config.Bind("HUD", "ShowFps", true, "화면 구석에 FPS를 띄운다. 게임 중에 바꿔도 바로 적용된다");
