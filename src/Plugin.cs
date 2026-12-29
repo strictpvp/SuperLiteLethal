@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.20.0")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.21.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
@@ -38,6 +38,11 @@ namespace SuperLiteLethal
             ConfigEntry<bool> flatCameras = Config.Bind("GPU", "SimplifyFlatCameras", true, "Let cameras without 3D objects, such as the HUD and the map, skip the 3D rendering passes. Turn off if the HUD looks wrong");
             ConfigEntry<bool> shadowCulling = Config.Bind("GPU", "SkipOffscreenShadows", true, "Do not draw shadows that cannot reach anything on screen. Visible shadows stay the same");
             ConfigEntry<bool> invisibleGlass = Config.Bind("GPU", "SkipInvisibleGlass", true, "Do not draw the condensation on the helmet glass while it is fully transparent. It still appears in rain and steam");
+            ConfigEntry<bool> coveredPanels = Config.Bind("GPU", "SkipCoveredPanels", true, "Do not draw the full screen HUD panels that are completely hidden behind the game view");
+            ConfigEntry<bool> depthMips = Config.Bind("GPU", "SkipUnusedDepthMips", true, "Do not make smaller copies of the depth buffer when no effect reads them");
+            ConfigEntry<bool> blackLights = Config.Bind("GPU", "SkipBlackLights", true, "Do not compute lamps whose brightness is exactly 0 or draw their shadows");
+            ConfigEntry<bool> depthCopy = Config.Bind("GPU", "SkipUnusedDepthCopy", true, "Do not copy the depth buffer into textures of which only the color is shown. Turn off if another mod needs that depth");
+            ConfigEntry<bool> gradingTables = Config.Bind("GPU", "ReuseGradingTables", true, "Rebuild the color grading table only when the colors change instead of every frame");
             ConfigEntry<bool> unusedPasses = Config.Bind("GPU", "SkipUnusedPasses", true, "Turn off rendering passes that nothing on screen uses (motion vectors, skin buffers). They come back when needed");
 
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "Do more loading work per frame so that the ship and planets load faster. The picture may stutter more while loading");
@@ -59,6 +64,11 @@ namespace SuperLiteLethal
             if (flatCameras.Value) TryPatch("SimplifyFlatCameras", () => FlatCameras.Patch(harmony));
             if (shadowCulling.Value) TryPatch("SkipOffscreenShadows", () => ShadowCulling.Patch(harmony));
             if (invisibleGlass.Value) TryPatch("SkipInvisibleGlass", () => InvisibleGlass.Patch(harmony));
+            if (coveredPanels.Value) TryPatch("SkipCoveredPanels", () => CoveredPanels.Patch(harmony));
+            if (depthMips.Value) TryPatch("SkipUnusedDepthMips", () => DepthMips.Patch(harmony));
+            if (blackLights.Value) TryPatch("SkipBlackLights", () => BlackLights.Patch(harmony));
+            if (depthCopy.Value) TryPatch("SkipUnusedDepthCopy", () => DepthCopy.Patch(harmony));
+            if (gradingTables.Value) TryPatch("ReuseGradingTables", () => GradingTables.Patch(harmony));
             if (hideLogs.Value) Debug.unityLogger.filterLogType = LogType.Warning;
 
             // Use a separate object that survives the game deleting the BepInEx object.
