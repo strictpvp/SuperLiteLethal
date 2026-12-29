@@ -1,6 +1,7 @@
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering.RenderGraphModule;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
 namespace SuperLiteLethal
@@ -36,10 +37,16 @@ namespace SuperLiteLethal
             if (pipeline.m_CurrentDebugDisplaySettings.data.fullScreenDebugMode != FullScreenDebugMode.None) return false;
             if (pipeline.GetUberFeatureFlags(camera, false) != UberPostFeatureFlags.None) return false;
 
-            if (pipeline.m_Bloom.IsActive() || pipeline.m_Tonemapping.IsActive()) return false;
-            if (pipeline.m_ColorAdjustments.IsActive() || pipeline.m_WhiteBalance.IsActive() || pipeline.m_ChannelMixer.IsActive()) return false;
-            if (pipeline.m_SplitToning.IsActive() || pipeline.m_LiftGammaGain.IsActive() || pipeline.m_ShadowsMidtonesHighlights.IsActive()) return false;
-            return GradingTables.HashCurves(pipeline.m_Curves) == NeutralCurves();
+            return !pipeline.m_Bloom.IsActive() && !HasGrading(camera.volumeStack);
+        }
+
+        /// <summary>Whether any of the effects that change colors is in use.</summary>
+        internal static bool HasGrading(VolumeStack stack)
+        {
+            if (stack.GetComponent<Tonemapping>().IsActive() || stack.GetComponent<ColorAdjustments>().IsActive()) return true;
+            if (stack.GetComponent<WhiteBalance>().IsActive() || stack.GetComponent<ChannelMixer>().IsActive() || stack.GetComponent<SplitToning>().IsActive()) return true;
+            if (stack.GetComponent<LiftGammaGain>().IsActive() || stack.GetComponent<ShadowsMidtonesHighlights>().IsActive()) return true;
+            return GradingTables.HashCurves(stack.GetComponent<ColorCurves>()) != NeutralCurves();
         }
 
         private static long NeutralCurves()
