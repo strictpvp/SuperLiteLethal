@@ -103,7 +103,7 @@ namespace SuperLiteLethal
             return added;
         }
 
-        private static long HashCurves(ColorCurves curves)
+        internal static long HashCurves(ColorCurves curves)
         {
             long hash = 17;
             hash = AddCurve(hash, curves.master.value);
