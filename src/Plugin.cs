@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.23.0")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.23.1")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
@@ -31,7 +31,6 @@ namespace SuperLiteLethal
             ConfigEntry<bool> nodeSorting = Config.Bind("CPU", "FasterNodeSorting", true, "Read each node position once when enemies sort path nodes. Mostly helps the host");
             LimitPhysicsCatchUp = Config.Bind("CPU", "LimitPhysicsCatchUp", true, "Catch up on at most 0.1 seconds of physics after a hitch. Below 10 FPS the game runs slower by that much");
             ConfigEntry<bool> quickStart = Config.Bind("Startup", "SkipLaunchScreen", true, "Show a loading screen instead of the launch mode window and go straight to the main menu in online mode. Turn off to play on LAN");
-            ConfigEntry<bool> quickExit = Config.Bind("Startup", "QuickExit", true, "Close the game as soon as saving is done instead of waiting for memory cleanup");
             ConfigEntry<bool> loadingDisplay = Config.Bind("HUD", "ShowLoadingProgress", true, "Show progress and each player's loading state in the bottom right corner while a planet loads. The progress is an estimate");
             ConfigEntry<bool> shadowReuse = Config.Bind("Experimental", "ReuseShadows", false, "Experimental. Keep the shadows of dungeon walls and floors and redraw only those of moving things every frame. Turn off if shadows look wrong");
             ConfigEntry<bool> emptyPasses = Config.Bind("GPU", "SkipEmptyPasses", true, "Skip creating and reading the buffers for decals, shadow masks and low resolution transparency when nothing uses them");
@@ -61,7 +60,6 @@ namespace SuperLiteLethal
             if (redundantUpdates.Value) TryPatch("SkipRedundantUpdates", () => RedundantUpdates.Patch(harmony));
             if (nodeSorting.Value) TryPatch("FasterNodeSorting", () => NodeSorting.Patch(harmony));
             if (idleObjects.Value) TryPatch("IdleWorldObjects", () => IdleWorldObjects.Patch(harmony));
-            if (quickExit.Value) TryPatch("QuickExit", () => QuickExit.Patch(harmony));
             if (emptyPasses.Value) TryPatch("SkipEmptyPasses", () => EmptyPasses.Patch(harmony));
             if (flatCameras.Value) TryPatch("SimplifyFlatCameras", () => FlatCameras.Patch(harmony));
             if (shadowCulling.Value) TryPatch("SkipOffscreenShadows", () => ShadowCulling.Patch(harmony));
