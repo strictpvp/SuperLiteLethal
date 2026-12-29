@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.27.0")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.27.1")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
@@ -46,7 +46,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> depthMips = Config.Bind("GPU", "SkipUnusedDepthMips", true, "Do not make smaller copies of the depth buffer when no effect reads them");
             ConfigEntry<bool> blackLights = Config.Bind("GPU", "SkipBlackLights", true, "Do not compute lamps whose brightness is exactly 0 or draw their shadows");
             ConfigEntry<bool> depthCopy = Config.Bind("GPU", "SkipUnusedDepthCopy", true, "Do not copy the depth buffer into textures of which only the color is shown. Turn off if another mod needs that depth");
-            ConfigEntry<bool> directHud = Config.Bind("GPU", "DrawHudDirectly", true, "Draw the HUD straight onto the screen instead of through the whole 3D pipeline. HDRP takes over whenever the HUD shows a 3D object or a color effect");
+            ConfigEntry<bool> directHud = Config.Bind("GPU", "DrawHudDirectly", true, "Draw the HUD straight onto the screen instead of through the whole 3D pipeline. HDRP takes over whenever the HUD shows a 3D object or a color effect. Without the rounding errors of the color step, the picture gets about 1/255 darker");
             ConfigEntry<bool> neutralColors = Config.Bind("GPU", "SkipNeutralColors", false, "Skip the full screen color step of cameras without any color effect, such as the HUD camera outdoors. More FPS, but its rounding errors go away too, so the picture gets about 1 of 255 steps darker");
             ConfigEntry<bool> gradingTables = Config.Bind("GPU", "ReuseGradingTables", true, "Rebuild the color grading table only when the colors change instead of every frame");
             ConfigEntry<bool> unusedPasses = Config.Bind("GPU", "SkipUnusedPasses", true, "Turn off rendering passes that nothing on screen uses (motion vectors, skin buffers). They come back when needed");
