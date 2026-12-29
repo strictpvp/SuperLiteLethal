@@ -19,7 +19,8 @@ namespace SuperLiteLethal
             Postfix(harmony, typeof(PreInitSceneScript), "SkipToFinalSetting", nameof(ChooseOnline));
             Postfix(harmony, typeof(PreInitSceneScript), "loadSceneDelayed", nameof(LoadAsync));
             Postfix(harmony, typeof(InitializeGame), "SendToNextScene", nameof(SkipBootScreen));
-            Postfix(harmony, typeof(MenuManager), "Start", nameof(FinishAtMenu));
+            // A finalizer also runs when the menu's Start fails, so the loading screen never stays in front of the menu.
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(MenuManager), "Start"), finalizer: new HarmonyMethod(typeof(QuickStart), nameof(FinishAtMenu)));
         }
 
         private static void Postfix(Harmony harmony, Type type, string method, string postfix)

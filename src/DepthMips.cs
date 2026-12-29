@@ -36,6 +36,11 @@ namespace SuperLiteLethal
             {
                 if (camera.frameSettings.IsEnabled(reader)) return true;
             }
+            return HasDepthOfField(camera);
+        }
+
+        public static bool HasDepthOfField(HDCamera camera)
+        {
             if (!camera.frameSettings.IsEnabled(FrameSettingsField.Postprocess) || !camera.frameSettings.IsEnabled(FrameSettingsField.DepthOfField)) return false;
             DepthOfField depthOfField = camera.volumeStack.GetComponent<DepthOfField>();
             return depthOfField != null && depthOfField.IsActive();

@@ -33,7 +33,7 @@ namespace SuperLiteLethal
 
         private static void BeforeLights(HDRenderPipeline __instance, HDCamera hdCamera, CullingResults cullResults)
         {
-            if (!Enabled || failed || hdCamera.camera.cameraType != CameraType.Game) return;
+            if (!Enabled || failed || hdCamera.camera.cameraType != CameraType.Game || StackedCameras.Contains(hdCamera)) return;
             try
             {
                 SkipDecalsAndLowRes(__instance, hdCamera, cullResults);
@@ -49,7 +49,7 @@ namespace SuperLiteLethal
         /// <summary>Whether a light uses a shadow mask is only known after all lights have been processed.</summary>
         private static void AfterLights(HDCamera hdCamera, bool __result)
         {
-            if (!Enabled || failed || __result || hdCamera.camera.cameraType != CameraType.Game) return;
+            if (!Enabled || failed || __result || hdCamera.camera.cameraType != CameraType.Game || StackedCameras.Contains(hdCamera)) return;
             FrameSettings settings = hdCamera.frameSettings;
             settings.SetEnabled(FrameSettingsField.Shadowmask, false);
             hdCamera.frameSettings = settings;
@@ -60,8 +60,8 @@ namespace SuperLiteLethal
             FrameSettings settings = camera.frameSettings;
             // Without a full depth prepass, turning decals off shrinks what is drawn in advance and changes the order of overlapping faces.
             bool fullPrepass = settings.litShaderMode == LitShaderMode.Forward || settings.IsEnabled(FrameSettingsField.DepthPrepassWithDeferredRendering);
-            // If a decal projector is visible there is no need to build the lists.
-            bool checkDecals = fullPrepass && settings.IsEnabled(FrameSettingsField.Decals) && DecalSystem.instance.m_DecalSetsRenderList.Count == 0;
+            // If a decal projector is visible there is no need to build the lists. Depth of field blurs near objects differently without the decal pass.
+            bool checkDecals = fullPrepass && !DepthMips.HasDepthOfField(camera) && settings.IsEnabled(FrameSettingsField.Decals) && DecalSystem.instance.m_DecalSetsRenderList.Count == 0;
             bool checkLowRes = settings.IsEnabled(FrameSettingsField.LowResTransparent) && settings.IsEnabled(FrameSettingsField.TransparentObjects);
             if (!checkDecals && !checkLowRes) return;
 

@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -18,6 +19,8 @@ namespace SuperLiteLethal
     {
         /// <summary>Time left for other quit handlers and for the disconnect message to reach the other players.</summary>
         private const int GraceMilliseconds = 500;
+
+        private const uint ExecuteOnlyOnce = 8;
 
         private const string LethalPerformance = "LethalPerformance";
 
@@ -60,6 +63,7 @@ namespace SuperLiteLethal
                 Plugin.Log.LogWarning($"Closing the normal way because saving first failed: {e}");
                 return;
             }
+            StartNativeTimer();
             new Thread(Exit) { IsBackground = true }.Start();
         }
 
@@ -80,6 +84,35 @@ namespace SuperLiteLethal
             foreach (Object instance in savers) save.Invoke(instance, null);
             return true;
         }
+
+        /// <summary>
+        /// Unity may stop the managed thread below before it can end the process. A Windows timer does not depend on it.
+        /// TerminateProcess can be the callback itself because both take a pointer sized and an integer argument.
+        /// </summary>
+        private static void StartNativeTimer()
+        {
+            try
+            {
+                IntPtr terminate = GetProcAddress(GetModuleHandle("kernel32.dll"), "TerminateProcess");
+                if (terminate != IntPtr.Zero) CreateTimerQueueTimer(out _, IntPtr.Zero, terminate, GetCurrentProcess(), GraceMilliseconds, 0, ExecuteOnlyOnce);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"No native exit timer: {e.Message}");
+            }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr GetModuleHandle(string name);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Ansi)]
+        private static extern IntPtr GetProcAddress(IntPtr module, string name);
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetCurrentProcess();
+
+        [DllImport("kernel32.dll")]
+        private static extern bool CreateTimerQueueTimer(out IntPtr timer, IntPtr queue, IntPtr callback, IntPtr parameter, uint dueTime, uint period, uint flags);
 
         private static void FlushLog()
         {

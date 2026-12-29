@@ -72,6 +72,7 @@ namespace SuperLiteLethal
             HDCamera camera = request.hdCamera;
             FrameSettings settings = camera.frameSettings;
             if (camera.camera.cameraType != CameraType.Game || !settings.IsEnabled(FrameSettingsField.OpaqueObjects) || settings.IsEnabled(FrameSettingsField.RayTracing)) return;
+            if (StackedCameras.Contains(camera)) return;
             // Passes added by other mods may read the depth or the normals.
             if (settings.IsEnabled(FrameSettingsField.CustomPass) && CustomPassVolume.m_OverlappingPassVolumes.Count > 0) return;
 
