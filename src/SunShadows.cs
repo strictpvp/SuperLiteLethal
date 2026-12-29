@@ -51,6 +51,8 @@ namespace SuperLiteLethal
         private static void AfterRequest(HDAdditionalLightData __instance, HDCamera hdCamera, HDShadowSettings shadowSettings, HDLightType lightType, HDShadowFilteringQuality filteringQuality, int shadowIndex, HDShadowRequest shadowRequest)
         {
             if (!Enabled || failed || lightType != HDLightType.Directional || shadowIndex >= MaxCascades) return;
+            // A cascade that is used again in the next frame also needs the objects next to the screen.
+            if (FarSunShadows.Enabled && shadowIndex >= FarSunShadows.FirstCascade) return;
             // The highest quality blurs over a distance that depends on the scene, so no margin is certain to be enough.
             if (filteringQuality == HDShadowFilteringQuality.High || !__instance.ShadowIsUpdatedEveryFrame()) return;
             Camera camera = hdCamera.camera;
