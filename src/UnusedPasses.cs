@@ -135,8 +135,8 @@ namespace SuperLiteLethal
             var reflection = volumes.GetComponent<ScreenSpaceReflection>();
             if (settings.IsEnabled(FrameSettingsField.SSR) && reflection.enabled.value) return true;
             if (settings.IsEnabled(FrameSettingsField.TransparentSSR) && reflection.enabledTransparent.value) return true;
-            if (settings.IsEnabled(FrameSettingsField.SSGI) && volumes.GetComponent<GlobalIllumination>().enable.value) return true;
-            return settings.IsEnabled(FrameSettingsField.VolumetricClouds) && volumes.GetComponent<VolumetricClouds>().enable.value;
+            // Volumetric clouds are given the motion vectors too, but their shader works out the motion itself and never reads them.
+            return settings.IsEnabled(FrameSettingsField.SSGI) && volumes.GetComponent<GlobalIllumination>().enable.value;
         }
 
         private static bool FindScatteringMaterial()

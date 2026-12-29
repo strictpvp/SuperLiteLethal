@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.21.1")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.22.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
@@ -37,6 +37,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> emptyPasses = Config.Bind("GPU", "SkipEmptyPasses", true, "Skip creating and reading the buffers for decals, shadow masks and low resolution transparency when nothing uses them");
             ConfigEntry<bool> flatCameras = Config.Bind("GPU", "SimplifyFlatCameras", true, "Let cameras without 3D objects, such as the HUD and the map, skip the 3D rendering passes. Turn off if the HUD looks wrong");
             ConfigEntry<bool> shadowCulling = Config.Bind("GPU", "SkipOffscreenShadows", true, "Do not draw shadows that cannot reach anything on screen. Visible shadows stay the same");
+            ConfigEntry<bool> sunShadows = Config.Bind("GPU", "SkipOffscreenSunShadows", true, "Do not draw trees, grass and buildings into the sun's shadows where their shadow cannot reach the screen. Visible shadows stay the same");
             ConfigEntry<bool> invisibleGlass = Config.Bind("GPU", "SkipInvisibleGlass", true, "Do not draw the condensation on the helmet glass while it is fully transparent. It still appears in rain and steam");
             ConfigEntry<bool> coveredPanels = Config.Bind("GPU", "SkipCoveredPanels", true, "Do not draw the full screen HUD panels that are completely hidden behind the game view");
             ConfigEntry<bool> depthMips = Config.Bind("GPU", "SkipUnusedDepthMips", true, "Do not make smaller copies of the depth buffer when no effect reads them");
@@ -63,6 +64,7 @@ namespace SuperLiteLethal
             if (emptyPasses.Value) TryPatch("SkipEmptyPasses", () => EmptyPasses.Patch(harmony));
             if (flatCameras.Value) TryPatch("SimplifyFlatCameras", () => FlatCameras.Patch(harmony));
             if (shadowCulling.Value) TryPatch("SkipOffscreenShadows", () => ShadowCulling.Patch(harmony));
+            if (sunShadows.Value) TryPatch("SkipOffscreenSunShadows", () => SunShadows.Patch(harmony));
             if (invisibleGlass.Value) TryPatch("SkipInvisibleGlass", () => InvisibleGlass.Patch(harmony));
             if (coveredPanels.Value) TryPatch("SkipCoveredPanels", () => CoveredPanels.Patch(harmony));
             if (depthMips.Value) TryPatch("SkipUnusedDepthMips", () => DepthMips.Patch(harmony));
