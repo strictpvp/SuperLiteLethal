@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -151,7 +152,8 @@ namespace SuperLiteLethal
 
         private static bool UsesScattering(Material material)
         {
-            if (material.shader == null) return false;
+            // HDRP가 화면 처리에 쓰는 재질은 같은 이름의 스텐실 값을 다른 뜻으로 쓴다.
+            if (material.shader == null || material.shader.name.StartsWith("Hidden/", StringComparison.Ordinal)) return false;
             return HasScatteringStencil(material, StencilRef) || HasScatteringStencil(material, StencilRefGBuffer) || material.IsKeywordEnabled(ScatteringKeyword);
         }
 

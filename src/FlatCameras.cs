@@ -32,6 +32,7 @@ namespace SuperLiteLethal
         private static readonly List<RendererList> queries = new List<RendererList>(2);
         private static readonly HashSet<string> reported = new HashSet<string>();
         private static bool failed;
+        public static bool Enabled = true;
 
         public struct Changes
         {
@@ -48,7 +49,7 @@ namespace SuperLiteLethal
         private static void Before(HDRenderPipeline __instance, HDRenderPipeline.RenderRequest renderRequest, ScriptableRenderContext renderContext, out Changes __state)
         {
             __state = default;
-            if (failed) return;
+            if (failed || !Enabled) return;
             try
             {
                 Simplify(__instance, renderRequest, renderContext, ref __state);
