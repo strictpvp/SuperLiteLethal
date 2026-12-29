@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.25.0")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.26.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
@@ -29,6 +29,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> repeatedWork = Config.Bind("CPU", "FixRepeatedWork", true, "Stop the map screen path, entrance searches and foliage material copies from being repeated every frame");
             ConfigEntry<bool> redundantUpdates = Config.Bind("CPU", "SkipRedundantUpdates", true, "Do not recompute resting ship furniture, cursor tips and faded screen effects every frame");
             ConfigEntry<bool> nodeSorting = Config.Bind("CPU", "FasterNodeSorting", true, "Read each node position once when enemies sort path nodes. Mostly helps the host");
+            ConfigEntry<bool> finishedAnimations = Config.Bind("CPU", "SleepFinishedAnimations", true, "Stop computing animations of lamps, doors, vents and HUD messages that have already ended. They wake up as soon as the game uses them");
             LimitPhysicsCatchUp = Config.Bind("CPU", "LimitPhysicsCatchUp", true, "Catch up on at most 0.1 seconds of physics after a hitch. Below 10 FPS the game runs slower by that much");
             ConfigEntry<bool> quickStart = Config.Bind("Startup", "SkipLaunchScreen", true, "Show a loading screen instead of the launch mode window and go straight to the main menu in online mode. Turn off to play on LAN");
             ConfigEntry<bool> loadingDisplay = Config.Bind("HUD", "ShowLoadingProgress", true, "Show progress and each player's loading state in the bottom right corner while a planet loads. The progress is an estimate");
@@ -96,6 +97,14 @@ namespace SuperLiteLethal
             {
                 TryPatch("FasterLoading", () => FasterLoading.Patch(harmony));
                 host.AddComponent<FasterLoading>();
+            }
+            if (finishedAnimations.Value)
+            {
+                TryPatch("SleepFinishedAnimations", () =>
+                {
+                    FinishedAnimations.Patch(harmony);
+                    host.AddComponent<FinishedAnimations>();
+                });
             }
             if (unusedPasses.Value) host.AddComponent<UnusedPasses>();
             if (loadingDisplay.Value)
