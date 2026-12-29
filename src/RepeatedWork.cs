@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    /// <summary>실패하면 매 프레임 다시 시도하는 코드와, 비교할 때마다 재질을 복사하는 코드를 고친다.</summary>
+    /// <summary>Fixes code that retries every frame after a failure and code that copies a material for every comparison.</summary>
     public static class RepeatedWork
     {
         private const float RetrySeconds = 0.4f;
@@ -30,7 +30,7 @@ namespace SuperLiteLethal
             __state = ___updateLineInterval <= 0f;
         }
 
-        // 길을 찾으면 게임이 다음 계산까지의 시간을 정한다. 실패했을 때는 정하지 않아 매 프레임 다시 계산한다.
+        // The game sets the time until the next calculation when a path is found, but not on failure, so it recalculates every frame.
         private static void AfterExitLine(ManualCameraRenderer __instance, ref float ___updateLineInterval, bool __state)
         {
             if (!__state || ___updateLineInterval > 0f) return;
@@ -47,7 +47,7 @@ namespace SuperLiteLethal
             if (__state && !___gotExitPoint) ___checkForEnemiesInterval = RetrySeconds;
         }
 
-        /// <summary>material은 읽을 때마다 복사본을 만들어 비교가 늘 어긋난다. 보이는 재질은 같으므로 공유 재질을 쓴다.</summary>
+        /// <summary>Every read of material makes a copy, so the comparison never matches. The shared material looks the same, so use it.</summary>
         public static IEnumerable<CodeInstruction> UseSharedMaterials(IEnumerable<CodeInstruction> instructions)
         {
             return CallReplacer.Replace(instructions, method =>

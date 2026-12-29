@@ -9,12 +9,12 @@ using UnityEngine.Rendering.RendererUtils;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// HUD를 그리는 카메라는 글자와 그림만 있는데도 모니터 해상도로 3D용 단계를 모두 거친다.
-    /// 불투명한 물체가 하나도 보이지 않는 프레임에는 HDRP가 원래 가진 "불투명 없음" 경로로 보낸다.
+    /// The HUD camera only has text and images, yet it goes through every 3D pass at the monitor's resolution.
+    /// In frames where a camera sees no opaque object, send it through HDRP's own "no opaque objects" path.
     /// </summary>
     public static class FlatCameras
     {
-        /// <summary>조명을 받거나 뒤쪽 화면을 읽을 수 있는 투명 재질의 셰이더 단계. 캔버스와 글자는 여기에 들지 않는다.</summary>
+        /// <summary>Shader passes of transparent materials that can receive light or read the screen behind them. Canvases and text have none of these.</summary>
         private static readonly ShaderTagId[] litTransparentPasses = { new ShaderTagId("Forward"), new ShaderTagId("ForwardOnly"), new ShaderTagId("TransparentBackface") };
 
         private static readonly ShaderTagId[] opaquePasses =
@@ -23,7 +23,7 @@ namespace SuperLiteLethal
             new ShaderTagId("DepthOnly"), new ShaderTagId("DepthForwardOnly"), new ShaderTagId("MotionVectors")
         };
 
-        /// <summary>k_RenderQueue_AfterPostProcessOpaque까지. 그 뒤는 모두 투명이다.</summary>
+        /// <summary>Up to k_RenderQueue_AfterPostProcessOpaque. Everything after that is transparent.</summary>
         private static readonly RenderQueueRange opaqueRange = new RenderQueueRange(0, 2510);
         private static readonly RenderQueueRange transparentRange = new RenderQueueRange(2511, 5000);
 
@@ -56,7 +56,7 @@ namespace SuperLiteLethal
             }
             catch (Exception e)
             {
-                // 렌더링 도중이므로 한 번이라도 실패하면 그만두고 HDRP에 맡긴다.
+                // This runs in the middle of rendering, so after a single failure stop and leave it to HDRP.
                 failed = true;
                 Plugin.Log.LogError($"SimplifyFlatCameras is disabled: {e}");
             }
@@ -72,7 +72,7 @@ namespace SuperLiteLethal
             HDCamera camera = request.hdCamera;
             FrameSettings settings = camera.frameSettings;
             if (camera.camera.cameraType != CameraType.Game || !settings.IsEnabled(FrameSettingsField.OpaqueObjects) || settings.IsEnabled(FrameSettingsField.RayTracing)) return;
-            // 다른 모드의 그리기 단계가 깊이나 법선을 읽을 수 있다.
+            // Passes added by other mods may read the depth or the normals.
             if (settings.IsEnabled(FrameSettingsField.CustomPass) && CustomPassVolume.m_OverlappingPassVolumes.Count > 0) return;
 
             CullingResults culling = request.cullingResults.cullingResults;
@@ -90,7 +90,7 @@ namespace SuperLiteLethal
             {
                 settings.SetEnabled(FrameSettingsField.Refraction, false);
                 changes = new Changes { LightsSkipped = true, LightCount = pipeline.m_TotalLightCount, ListsAreClear = pipeline.m_TileAndClusterData.listsAreClear };
-                // 읽는 재질이 없으므로 만들지도, 지우지도 않는다.
+                // No material reads it, so neither create nor clear it.
                 pipeline.m_TotalLightCount = 0;
                 pipeline.m_TileAndClusterData.listsAreClear = true;
             }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    /// <summary>멈칫한 뒤 밀린 물리 계산을 제한하고, 1분마다 평균 FPS를 로그에 남긴다. 화질은 바꾸지 않는다.</summary>
+    /// <summary>Limits the physics catch-up after a hitch and logs the average FPS every minute. Does not change image quality.</summary>
     public sealed class FrameRate : MonoBehaviour
     {
         private const float SettingsInterval = 5f;

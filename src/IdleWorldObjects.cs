@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    /// <summary>재생하지 않는 소리, 이미 열린 문, 스캔 UI의 반복 계산을 줄인다.</summary>
+    /// <summary>Reduces repeated work of silent audio sources, doors that are already open and the scan UI.</summary>
     public static class IdleWorldObjects
     {
         private const float ForceOcclusionCheck = 1f;
@@ -25,7 +25,7 @@ namespace SuperLiteLethal
         private static bool BeforeOccludeAudio(AudioSource ___thisAudio, ref float ___checkInterval)
         {
             if (___thisAudio == null || ___thisAudio.isPlaying) return true;
-            // 소리가 다시 나는 첫 프레임에 벽에 가려졌는지 바로 검사하게 한다.
+            // Check right away whether a wall blocks the sound in the first frame it plays again.
             ___checkInterval = ForceOcclusionCheck;
             return false;
         }

@@ -7,10 +7,10 @@ using Object = UnityEngine.Object;
 
 namespace SuperLiteLethal
 {
-    /// <summary>매 프레임이나 AI 주기마다 장면 전체에서 오브젝트를 찾는 코드가 이전 결과를 다시 쓰게 한다.</summary>
+    /// <summary>Lets code that searches the whole scene every frame or AI interval reuse the previous result.</summary>
     public static class SceneSearchCache
     {
-        /// <summary>찾는 오브젝트가 없을 때 다시 찾기까지의 시간.</summary>
+        /// <summary>Time before searching again when the object was not found.</summary>
         private const float RetrySeconds = 0.5f;
 
         private static class Cache<T> where T : Component
@@ -40,7 +40,7 @@ namespace SuperLiteLethal
         public static T Find<T>() where T : Component
         {
             T found = Cache<T>.Found;
-            // 원래 검색처럼 꺼져 있는 오브젝트는 없는 것으로 본다.
+            // Like the original search, treat inactive objects as missing.
             if (found != null && found.gameObject.activeInHierarchy) return found;
             float now = Time.realtimeSinceStartup;
             if (now < Cache<T>.NextSearch) return null;
@@ -72,7 +72,7 @@ namespace SuperLiteLethal
 
         private static void AfterFindMainEntrance(bool getOutsideEntrance, EntranceTeleport __result)
         {
-            // 못 찾았을 때 대신 돌려주는 다른 문은 저장하지 않는다.
+            // Do not store the other door that is returned as a fallback.
             if (!IsMainEntrance(__result, getOutsideEntrance)) return;
             if (getOutsideEntrance) outsideEntrance = __result;
             else insideEntrance = __result;

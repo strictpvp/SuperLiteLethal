@@ -3,19 +3,19 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    /// <summary>화면이 로딩으로 가려진 동안 프레임마다 더 많은 로딩 작업을 하게 한다. 플레이 중에는 원래 값으로 돌린다.</summary>
+    /// <summary>Does more loading work per frame while the screen is covered by loading. The original values return for play.</summary>
     public sealed class FasterLoading : MonoBehaviour
     {
         /// <summary>
-        /// 게임은 던전 생성을 한 번에 1ms로 제한해 거의 매 단계마다 다음 프레임을 기다린다.
-        /// 이 시간에는 프레임을 그리는 시간도 들어갈 수 있어, 한 프레임보다 넉넉하게 잡는다.
+        /// The game limits dungeon generation to 1 ms at a time, so nearly every step waits for the next frame.
+        /// This time can include drawing the frame, so it is comfortably longer than one frame.
         /// </summary>
         private const float DungeonFrameMilliseconds = 100f;
 
-        /// <summary>텍스처와 메시를 GPU로 올리는 데 프레임마다 쓰는 시간(ms).</summary>
+        /// <summary>Time spent per frame (ms) on uploading textures and meshes to the GPU.</summary>
         private const int UploadMilliseconds = 16;
 
-        /// <summary>착륙이 취소되거나 오류가 나도 로딩 설정이 계속 남지 않게 한다.</summary>
+        /// <summary>Keeps the loading settings from staying forever if the landing is cancelled or fails.</summary>
         private const float MaximumLandingSeconds = 180f;
 
         private static bool landing;
@@ -45,7 +45,7 @@ namespace SuperLiteLethal
             {
                 if (!boosted) originalUploadMilliseconds = QualitySettings.asyncUploadTimeSlice;
                 boosted = true;
-                // 게임이 시작 화면에서 값을 되돌리므로 달라졌을 때마다 다시 넣는다.
+                // The game resets the value on the start screen, so set it again whenever it changed.
                 if (Application.backgroundLoadingPriority != ThreadPriority.High) Application.backgroundLoadingPriority = ThreadPriority.High;
                 if (QualitySettings.asyncUploadTimeSlice < UploadMilliseconds) QualitySettings.asyncUploadTimeSlice = UploadMilliseconds;
             }

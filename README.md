@@ -1,18 +1,18 @@
 # SuperLiteLethal
 
-리썰 컴퍼니의 렉을 줄이는 클라이언트 전용 BepInEx 5 모드입니다. 화질은 낮추지 않습니다.
+A client-side BepInEx 5 mod that reduces lag in Lethal Company without lowering image quality.
 
-## 설치
+## Installation
 
-`SuperLiteLethal-버전.dll`을 `BepInEx/plugins`에 넣습니다. 예전 버전의 DLL은 먼저 지웁니다.
-설정은 게임을 한 번 실행하면 생기는 `BepInEx/config/me.strictpvp.superlitelethal.cfg`에서 바꿉니다.
+Put `SuperLiteLethal-<version>.dll` into `BepInEx/plugins`. Remove the DLL of any older version first.
+Run the game once, then change settings in `BepInEx/config/me.strictpvp.superlitelethal.cfg`.
 
-## 빌드
+## Building
 
 ```
-dotnet build -c Release -p:BepInExCore=<BepInEx/core 경로> -o out
+dotnet build -c Release -p:BepInExCore=<path to BepInEx/core> -o out
 ```
 
-게임이 설치된 폴더를 쓰려면 `-p:Managed=<Lethal Company_Data/Managed 경로>`를 붙입니다. 없으면 NuGet의 `LethalCompany.GameLibs.Steam`으로 빌드합니다.
+To build against an installed game, add `-p:Managed=<path to Lethal Company_Data/Managed>`. Otherwise the `LethalCompany.GameLibs.Steam` package from NuGet is used.
 
-`main`에 푸시할 때마다 GitHub Actions가 빌드한 DLL을 `latest` pre-release에 올립니다. 이전 빌드는 새 빌드로 바뀝니다.
+Every push to `main` is built by GitHub Actions and uploaded to the `latest` pre-release, replacing the previous build.

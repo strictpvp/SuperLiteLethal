@@ -7,8 +7,8 @@ using UnityEngine;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// 적은 길을 고를 때 모든 길 노드를 거리순으로 정렬하는데, 비교할 때마다 두 노드의 위치를 엔진에서 읽는다.
-    /// 거리를 노드마다 한 번만 계산해 같은 순서로 정렬한다.
+    /// To pick a path, enemies sort all path nodes by distance and read both positions from the engine for every comparison.
+    /// Computes each distance once and sorts into the same order.
     /// </summary>
     public static class NodeSorting
     {
@@ -17,7 +17,7 @@ namespace SuperLiteLethal
 
         public static void Patch(Harmony harmony)
         {
-            // 같은 메서드를 고치는 PathfindingLagFix가 원래 코드를 볼 수 있도록 마지막에 바꾼다.
+            // Replace last so that PathfindingLagFix, which patches the same methods, sees the original code.
             var transpiler = new HarmonyMethod(typeof(NodeSorting), nameof(ReplaceSort)) { priority = Priority.Last };
             foreach (Type type in new[] { typeof(EnemyAI), typeof(CaveDwellerAI), typeof(PumaAI), typeof(StingrayAI) })
             {
@@ -71,13 +71,13 @@ namespace SuperLiteLethal
             }
             if (other == 0) return;
 
-            // 가까운 순인지 먼 순인지는 거리가 다른 두 노드를 원래 비교 함수에 넣어 알아낸다.
+            // To learn whether it sorts by nearest or farthest, give the original comparison two nodes at different distances.
             bool nearestFirst = comparison(nodes[0], nodes[other]) < 0 == distances[0] < distances[other];
             Array.Sort(distances, nodes, 0, count);
             if (!nearestFirst) Array.Reverse(nodes);
         }
 
-        /// <summary>거리를 재는 기준점은 비교 함수가 붙잡아 둔 pos 변수에 있다.</summary>
+        /// <summary>The point that distances are measured from is in the pos variable captured by the comparison.</summary>
         private static FieldInfo FindCenterField(object closure)
         {
             if (closure == null) return null;

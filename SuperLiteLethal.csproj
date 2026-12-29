@@ -3,7 +3,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>SuperLiteLethal</AssemblyName>
     <RootNamespace>SuperLiteLethal</RootNamespace>
-    <Version>0.19.0</Version>
+    <Version>0.20.0</Version>
     <LangVersion>10</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>disable</Nullable>
@@ -11,13 +11,13 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Managed Condition="'$(Managed)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Lethal Company/Lethal Company_Data/Managed</Managed>
     <BepInExCore Condition="'$(BepInExCore)' == ''">$(HOME)/.local/share/com.kesomannen.gale/lethal-company/profiles/1/BepInEx/core</BepInExCore>
-    <!-- 게임이 설치되어 있지 않으면(GitHub Actions 등) 공개 참조 패키지로 빌드한다. -->
+    <!-- Without an installed game (GitHub Actions, for example), build against the public reference package. -->
     <UseGameLibs Condition="'$(UseGameLibs)' == '' And !Exists('$(Managed)/Assembly-CSharp.dll')">true</UseGameLibs>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
     <Reference Include="$(BepInExCore)/BepInEx.dll" Private="false" />
-    <!-- 카메라별 렌더링 단계를 고치려면 HDRP의 비공개 멤버가 필요하다. -->
+    <!-- Changing the rendering passes of each camera needs internal members of HDRP. -->
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
     <Publicize Include="Unity.RenderPipelines.HighDefinition.Runtime" PublicizeTarget="All" PublicizeCompilerGenerated="false" IncludeOriginalAttributesAttribute="true" Strip="false" />
     <Publicize Include="Unity.RenderPipelines.Core.Runtime" PublicizeTarget="All" PublicizeCompilerGenerated="false" IncludeOriginalAttributesAttribute="true" Strip="false" />
@@ -33,7 +33,7 @@
     <Reference Include="$(Managed)/UnityEngine.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.*.dll" Private="false" />
   </ItemGroup>
-  <!-- 배포용 파일 이름에 버전을 붙인다. 어셈블리 이름은 그대로 둔다. -->
+  <!-- Add the version to the released file name. The assembly name stays the same. -->
   <Target Name="AddVersionToFileName" AfterTargets="Build">
     <Copy SourceFiles="$(OutDir)$(AssemblyName).dll" DestinationFiles="$(OutDir)$(AssemblyName)-$(Version).dll" />
   </Target>

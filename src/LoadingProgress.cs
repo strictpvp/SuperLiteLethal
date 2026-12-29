@@ -3,8 +3,8 @@ using UnityEngine;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// 로딩 단계를 0에서 1까지의 값으로 바꾼다.
-    /// 게임이 알려 주는 것은 장면 진행률과 던전 생성 단계뿐이라 단계별 비중은 어림값이다.
+    /// Turns the loading stages into a value between 0 and 1.
+    /// The game only reports the scene progress and the dungeon generation stage, so the share of each stage is an estimate.
     /// </summary>
     public static class LoadingProgress
     {
@@ -13,7 +13,7 @@ namespace SuperLiteLethal
         private const float DungeonShare = 0.25f;
         private const float FinishedShare = 0.99f;
 
-        /// <summary>엔진은 장면을 다 읽으면 0.9에서 멈췄다가 장면을 켠다.</summary>
+        /// <summary>The engine stops at 0.9 once the scene is read, then activates it.</summary>
         private const float SceneReadComplete = 0.9f;
 
         private const float DungeonStages = 8f;

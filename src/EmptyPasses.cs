@@ -9,8 +9,8 @@ using UnityEngine.Rendering.RendererUtils;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// HDRP는 보이는 데칼이나 섀도마스크가 하나도 없어도 화면 크기의 버퍼를 만들어 지우고, 채우고, 다시 읽는다.
-    /// 그릴 것이 없는 프레임에만 그 단계를 뺀다. 결과 화면은 같다.
+    /// HDRP creates, clears, fills and reads screen-sized buffers even when no decal or shadow mask is visible.
+    /// Skips those passes only in frames that have nothing to draw. The picture is the same.
     /// </summary>
     public static class EmptyPasses
     {
@@ -40,13 +40,13 @@ namespace SuperLiteLethal
             }
             catch (Exception e)
             {
-                // 렌더링 도중이므로 한 번이라도 실패하면 그만두고 HDRP에 맡긴다.
+                // This runs in the middle of rendering, so after a single failure stop and leave it to HDRP.
                 failed = true;
                 Plugin.Log.LogError($"SkipEmptyPasses is disabled: {e}");
             }
         }
 
-        /// <summary>섀도마스크를 쓰는 조명이 있는지는 조명을 모두 훑은 뒤에야 알 수 있다.</summary>
+        /// <summary>Whether a light uses a shadow mask is only known after all lights have been processed.</summary>
         private static void AfterLights(HDCamera hdCamera, bool __result)
         {
             if (!Enabled || failed || __result || hdCamera.camera.cameraType != CameraType.Game) return;
@@ -58,9 +58,9 @@ namespace SuperLiteLethal
         private static void SkipDecalsAndLowRes(HDRenderPipeline pipeline, HDCamera camera, CullingResults culling)
         {
             FrameSettings settings = camera.frameSettings;
-            // 깊이를 전부 미리 그리지 않는 설정에서 데칼을 끄면 미리 그리는 범위가 줄어 겹친 면의 순서가 바뀐다.
+            // Without a full depth prepass, turning decals off shrinks what is drawn in advance and changes the order of overlapping faces.
             bool fullPrepass = settings.litShaderMode == LitShaderMode.Forward || settings.IsEnabled(FrameSettingsField.DepthPrepassWithDeferredRendering);
-            // 데칼 투영기가 보이면 목록을 만들어 볼 필요도 없다.
+            // If a decal projector is visible there is no need to build the lists.
             bool checkDecals = fullPrepass && settings.IsEnabled(FrameSettingsField.Decals) && DecalSystem.instance.m_DecalSetsRenderList.Count == 0;
             bool checkLowRes = settings.IsEnabled(FrameSettingsField.LowResTransparent) && settings.IsEnabled(FrameSettingsField.TransparentObjects);
             if (!checkDecals && !checkLowRes) return;

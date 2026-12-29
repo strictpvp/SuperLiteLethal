@@ -8,17 +8,17 @@ using UnityEngine.SceneManagement;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// HDRP가 매 프레임 화면 전체에 그리지만 결과를 쓰는 곳이 없는 단계를 끈다.
-    /// 모션 벡터는 모션 블러나 TAA 등이, 분리된 확산광 버퍼는 피부 산란 재질이 있을 때만 필요하다. 필요해지면 다시 켠다.
+    /// Turns off passes that HDRP draws over the whole screen every frame although nothing reads the result.
+    /// Motion vectors are only needed by effects such as motion blur or TAA, and the split diffuse buffer only by skin materials. They come back as soon as they are needed.
     /// </summary>
     public sealed class UnusedPasses : MonoBehaviour
     {
         private const float RecheckSeconds = 1f;
 
-        /// <summary>장면이 켜진 뒤 재질이 모두 올라올 때까지 기다리는 시간.</summary>
+        /// <summary>How long to wait after a scene is activated for all of its materials to appear.</summary>
         private const float ScanDelaySeconds = 3f;
 
-        /// <summary>HDRP StencilUsage.SubsurfaceScattering. 이 비트가 있는 재질만 피부 산란 단계의 영향을 받는다.</summary>
+        /// <summary>HDRP StencilUsage.SubsurfaceScattering. Only materials with this bit are affected by the skin pass.</summary>
         private const int ScatteringStencil = 4;
 
         private const string ScatteringKeyword = "_MATERIAL_FEATURE_SUBSURFACE_SCATTERING";
@@ -51,7 +51,7 @@ namespace SuperLiteLethal
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            // 새 재질을 확인할 때까지는 원래대로 둔다.
+            // Keep the original behaviour until the new materials have been checked.
             scatteringNeeded = true;
             scanTimer = ScanDelaySeconds;
             recheckTimer = 0f;
@@ -107,7 +107,7 @@ namespace SuperLiteLethal
             }
             if (!data.customRenderingSettings)
             {
-                // 꺼져 있던 개별 설정이 함께 살아나지 않게 비우고 켠다.
+                // Clear the individual overrides first so that they do not come back together with this one.
                 mask = default;
                 data.customRenderingSettings = true;
             }
@@ -152,7 +152,7 @@ namespace SuperLiteLethal
 
         private static bool UsesScattering(Material material)
         {
-            // HDRP가 화면 처리에 쓰는 재질은 같은 이름의 스텐실 값을 다른 뜻으로 쓴다.
+            // Materials that HDRP uses for its own screen passes give the same stencil property another meaning.
             if (material.shader == null || material.shader.name.StartsWith("Hidden/", StringComparison.Ordinal)) return false;
             return HasScatteringStencil(material, StencilRef) || HasScatteringStencil(material, StencilRefGBuffer) || material.IsKeywordEnabled(ScatteringKeyword);
         }

@@ -7,15 +7,15 @@ using UnityEngine.Rendering.HighDefinition;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// 실험용. 던전 조명마다 벽과 바닥의 그림자를 저장해 두고, 플레이어, 적, 문, 아이템의 그림자만 매 프레임 그린다.
-    /// 저장할 자리가 없는 조명은 원래 방식으로 둔다.
+    /// Experimental. Keeps the shadows of walls and floors for each dungeon light and draws only those of players, enemies, doors and items every frame.
+    /// Lights that do not fit into the cache keep the original behaviour.
     /// </summary>
     public sealed class ShadowReuse : MonoBehaviour
     {
-        /// <summary>CullFactory가 숨겼던 방이 다시 보일 때를 위해, 저장한 그림자도 이 간격으로 새로 그린다.</summary>
+        /// <summary>Kept shadows are also redrawn at this interval, for rooms that CullFactory hid and shows again.</summary>
         private const float RefreshSeconds = 0.5f;
 
-        /// <summary>자리를 배정받을 시간. 지나도 없으면 그림자가 보이지 않으므로 되돌린다.</summary>
+        /// <summary>Time to get a place in the cache. A light without a place has no shadows, so it is reverted after this.</summary>
         private const float PlacementSeconds = 0.25f;
 
         private static bool dungeonReady;
@@ -96,7 +96,7 @@ namespace SuperLiteLethal
             return false;
         }
 
-        // 자리가 있는지 정확히 알 수 있도록 한 프레임에 하나씩만 바꾼다.
+        // Convert only one light per frame so that the free space is known exactly.
         private void ConvertNext()
         {
             int last = waiting.Count - 1;
@@ -110,7 +110,7 @@ namespace SuperLiteLethal
             reused.Add(light);
         }
 
-        /// <summary>조명을 돌아가며 조금씩 처리해 한 프레임에 몰리지 않게 한다.</summary>
+        /// <summary>Goes through the lights a few at a time so that the work does not pile up in one frame.</summary>
         private void RefreshSome()
         {
             refreshBudget = Mathf.Min(refreshBudget + reused.Count * Time.deltaTime / RefreshSeconds, reused.Count);
@@ -129,7 +129,7 @@ namespace SuperLiteLethal
 
         private bool KeepReusing(HDAdditionalLightData light)
         {
-            // 꺼진 조명은 자리를 내놓았다가 켜질 때 다시 받는다.
+            // A disabled light gives up its place and gets a new one when it is enabled.
             if (!light.isActiveAndEnabled || HDCachedShadowManager.instance.LightHasBeenPlacedInAtlas(light))
             {
                 unplacedSince.Remove(light);

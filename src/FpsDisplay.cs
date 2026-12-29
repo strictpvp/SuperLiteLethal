@@ -11,7 +11,7 @@ namespace SuperLiteLethal
         BottomRight
     }
 
-    /// <summary>화면 구석에 FPS를 띄운다. 설정은 게임 중에 바꿔도 바로 적용된다.</summary>
+    /// <summary>Shows the FPS in a corner of the screen. Settings apply immediately, also during a game.</summary>
     public sealed class FpsDisplay : MonoBehaviour
     {
         private const float RefreshSeconds = 0.5f;
@@ -45,7 +45,7 @@ namespace SuperLiteLethal
             if (elapsed < RefreshSeconds) return;
             UseHudFont();
             Place();
-            // 숫자를 바로 넣는 SetText는 문자열을 새로 만들지 않는다.
+            // SetText with a number does not allocate a new string.
             label.SetText("{0} FPS", Mathf.RoundToInt(frames / elapsed));
             elapsed = 0f;
             frames = 0;

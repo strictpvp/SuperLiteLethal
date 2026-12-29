@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// 바닥에 놓인 아이템은 매 프레임 같은 위치를 다시 쓴다. 위치가 그대로면 몇 프레임에 한 번만 갱신한다.
+    /// Items on the floor rewrite the same position every frame. While the position does not change, update only every few frames.
     /// </summary>
     public static class RestingItems
     {
@@ -42,7 +42,7 @@ namespace SuperLiteLethal
             return false;
         }
 
-        /// <summary>같은 프레임의 Update를 건너뛰었고 여전히 놓여 있으면 레이더 아이콘도 그대로다.</summary>
+        /// <summary>If Update was skipped this frame and the item is still resting, its radar icon has not moved either.</summary>
         private static bool BeforeLateUpdate(GrabbableObject __instance)
         {
             return !IsResting(__instance)

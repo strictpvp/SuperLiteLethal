@@ -11,10 +11,10 @@ namespace SuperLiteLethal
         Finished
     }
 
-    /// <summary>단계마다 정해 둔 구간으로 시작 진행률을 어림한다.</summary>
+    /// <summary>Estimates the startup progress from a fixed range for each stage.</summary>
     public static class StartupProgress
     {
-        /// <summary>Unity는 파일을 다 읽으면 0.9에서 멈추고 나머지는 장면을 켤 때 한꺼번에 처리한다.</summary>
+        /// <summary>Unity stops at 0.9 once the files are read and does the rest at once when the scene is activated.</summary>
         private const float SceneRead = 0.9f;
 
         public static float Estimate(StartupStage stage, float scene)
@@ -30,15 +30,15 @@ namespace SuperLiteLethal
             }
         }
 
-        public static string Describe(StartupStage stage, bool korean)
+        public static string Describe(StartupStage stage)
         {
             switch (stage)
             {
-                case StartupStage.Translation: return korean ? "번역 파일 받는 중" : "Downloading translation";
-                case StartupStage.Systems: return korean ? "게임 시스템 불러오는 중" : "Loading game systems";
-                case StartupStage.Menu: return korean ? "메인 화면 불러오는 중" : "Loading main menu";
-                case StartupStage.Finished: return korean ? "완료" : "Done";
-                default: return korean ? "설정 불러오는 중" : "Loading settings";
+                case StartupStage.Translation: return "Downloading translation";
+                case StartupStage.Systems: return "Loading game systems";
+                case StartupStage.Menu: return "Loading main menu";
+                case StartupStage.Finished: return "Done";
+                default: return "Loading settings";
             }
         }
     }

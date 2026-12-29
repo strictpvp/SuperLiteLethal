@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace SuperLiteLethal
 {
-    /// <summary>행성을 불러오는 동안 오른쪽 아래에 원형 진행률과 플레이어별 로딩 상태를 띄운다.</summary>
+    /// <summary>Shows a progress ring and each player's loading state in the bottom right corner while a planet loads.</summary>
     public sealed class LoadingDisplay : MonoBehaviour
     {
         private enum Stage
@@ -37,7 +37,6 @@ namespace SuperLiteLethal
         private Image track;
         private TextMeshProUGUI percent;
         private TextMeshProUGUI players;
-        private bool korean;
         private float shown;
         private int shownPercent;
         private float refreshTimer;
@@ -58,7 +57,7 @@ namespace SuperLiteLethal
             SetStage(Stage.Scene);
         }
 
-        // 모두가 행성을 불러오면 호스트가 던전 생성을 시작시키고, 그때 모든 클라이언트에서 불린다.
+        // When everyone has loaded the planet the host starts the dungeon generation, and this is called on every client.
         private static void BeginDungeon()
         {
             if (stage == Stage.Scene) SetStage(Stage.Dungeon);
@@ -95,7 +94,7 @@ namespace SuperLiteLethal
                 refreshTimer = RefreshSeconds;
                 Refresh();
             }
-            // 길게 멈춘 프레임 다음에도 한 번에 튀지 않게 한다.
+            // Do not jump after a long frame.
             shown = stage == Stage.Finished ? 1f : Mathf.MoveTowards(shown, target, FillPerSecond * Mathf.Min(Time.unscaledDeltaTime, 0.1f));
             ring.fillAmount = shown;
             int value = Mathf.FloorToInt(shown * 100f);
@@ -123,7 +122,6 @@ namespace SuperLiteLethal
                 percent.font = font;
                 players.font = font;
             }
-            korean = LoadingUi.HasKorean(players.font);
             Place();
         }
 
@@ -134,7 +132,7 @@ namespace SuperLiteLethal
             int total = 0;
             int finished = 0;
             int listed = 0;
-            // 아직 불러오는 사람을 먼저 보여 준다.
+            // List the players who are still loading first.
             for (int pass = 0; pass < 2; pass++)
             {
                 foreach (PlayerControllerB player in round.allPlayerScripts)
@@ -165,9 +163,9 @@ namespace SuperLiteLethal
 
         private string Describe(bool done)
         {
-            if (done) return korean ? "완료" : "Done";
-            if (stage == Stage.Dungeon) return korean ? "던전 만드는 중" : "Building dungeon";
-            return korean ? "로딩 중" : "Loading";
+            if (done) return "Done";
+            if (stage == Stage.Dungeon) return "Building dungeon";
+            return "Loading";
         }
 
         private static bool IsDone(PlayerControllerB player)
@@ -179,7 +177,7 @@ namespace SuperLiteLethal
             RoundManager manager = RoundManager.Instance;
             if (!manager.currentLevel.spawnEnemiesAndScrap) return true;
             if (player == GameNetworkManager.Instance.localPlayerController) return manager.dungeonCompletedGenerating;
-            // 던전을 다 만들었다는 신호는 호스트만 받는다.
+            // Only the host is told that everyone has finished the dungeon.
             return manager.IsServer && (manager.dungeonFinishedGeneratingForAllPlayers || manager.playersFinishedGeneratingFloor.Contains(player.actualClientId));
         }
 

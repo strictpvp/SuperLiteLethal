@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    /// <summary>Debug.Log 호출과 그 인자를 만드는 코드(문자열 조립)를 함께 제거한다. 경고와 오류는 남긴다.</summary>
+    /// <summary>Removes Debug.Log calls together with the code that builds their argument. Warnings and errors are kept.</summary>
     public static class DebugLogStripper
     {
         private static readonly HashSet<string> PureMethods = new HashSet<string>
@@ -18,7 +18,7 @@ namespace SuperLiteLethal
 
         private static readonly string[] RepeatedMethods = { "Update", "LateUpdate", "FixedUpdate", "DoAIInterval" };
 
-        /// <summary>매 프레임이나 AI 주기마다 도는 메서드에서 로그를 남기는 타입.</summary>
+        /// <summary>Types that log from methods that run every frame or AI interval.</summary>
         private static readonly Type[] RepeatedLoggers =
         {
             typeof(BaboonBirdAI), typeof(BridgeTrigger), typeof(BushWolfEnemy), typeof(ButlerEnemyAI), typeof(CadaverBloomAI),
@@ -63,7 +63,7 @@ namespace SuperLiteLethal
         {
             if (method.GetMethodBody() == null || method.ContainsGenericParameters) return;
             if (!PatchProcessor.GetOriginalInstructions(method).Any(IsLog)) return;
-            // 원본 코드를 찾아 고치는 다른 모드가 먼저 끝난 뒤에 지운다.
+            // Remove the logs after other mods that search the original code have finished.
             harmony.Patch(method, transpiler: new HarmonyMethod(typeof(DebugLogStripper), nameof(Strip)) { priority = Priority.Last });
         }
 
@@ -83,7 +83,7 @@ namespace SuperLiteLethal
                     i = start;
                     continue;
                 }
-                // 인자에 분기나 부작용이 있으면 인자는 그대로 계산하고 출력만 없앤다.
+                // If the argument has branches or side effects, keep computing it and drop only the output.
                 code[i].opcode = OpCodes.Pop;
                 code[i].operand = null;
                 if (argumentCount == 2) code.Insert(i + 1, new CodeInstruction(OpCodes.Pop));
@@ -96,7 +96,7 @@ namespace SuperLiteLethal
             return instruction.operand is MethodInfo method && method.DeclaringType == typeof(Debug) && method.Name == nameof(Debug.Log);
         }
 
-        /// <summary>호출 지점에서 거꾸로 올라가며 인자를 만들기 시작한 명령을 찾는다. 안전하게 지울 수 없으면 -1.</summary>
+        /// <summary>Walks back from the call to the instruction that starts building the argument. -1 if it cannot be removed safely.</summary>
         private static int FindArgumentStart(List<CodeInstruction> code, int callIndex, int argumentCount)
         {
             if (code[callIndex].labels.Count > 0 || code[callIndex].blocks.Count > 0) return -1;

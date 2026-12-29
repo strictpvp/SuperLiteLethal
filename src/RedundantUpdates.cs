@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 
 namespace SuperLiteLethal
 {
-    /// <summary>결과가 같은데도 매 프레임 다시 쓰는 가구 위치, 조준 안내 문구, 화면 효과를 줄인다.</summary>
+    /// <summary>Reduces furniture positions, cursor tips and screen effects that are rewritten every frame with the same result.</summary>
     public static class RedundantUpdates
     {
         private const float SamePosition = 1e-8f;
@@ -26,14 +26,14 @@ namespace SuperLiteLethal
             harmony.Patch(AccessTools.DeclaredMethod(typeof(HUDManager), "SetScreenFilters"),
                 prefix: new HarmonyMethod(typeof(RedundantUpdates), nameof(BeforeFilters)),
                 postfix: new HarmonyMethod(typeof(RedundantUpdates), nameof(AfterFilters)));
-            // 문구를 바꾸는 다른 모드의 postfix가 마지막에 적용되도록 먼저 쓴다.
+            // Write early so that postfixes of other mods that change the text are applied last.
             harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerControllerB), "SetHoverTipAndCurrentInteractTrigger"),
                 prefix: new HarmonyMethod(typeof(RedundantUpdates), nameof(BeforeHoverTip)),
                 postfix: new HarmonyMethod(typeof(RedundantUpdates), nameof(AfterHoverTip)) { priority = Priority.First },
                 transpiler: new HarmonyMethod(typeof(RedundantUpdates), nameof(BufferHoverTip)));
         }
 
-        /// <summary>게임은 가구를 배의 기준점으로 옮겼다가 제자리로 되돌린다. 최종 위치만 계산해 다를 때만 옮긴다.</summary>
+        /// <summary>The game moves furniture to the ship's origin and back. Compute only the final position and move it only if it differs.</summary>
         private static bool BeforeMoveToOffset(AutoParentToShip __instance)
         {
             Transform ship = StartOfRound.Instance.elevatorTransform;
@@ -47,7 +47,7 @@ namespace SuperLiteLethal
 
         private static bool IsSameRotation(Quaternion a, Quaternion b)
         {
-            // q와 -q는 같은 회전이다.
+            // q and -q are the same rotation.
             float sign = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0f ? -1f : 1f;
             float x = a.x - b.x * sign;
             float y = a.y - b.y * sign;
@@ -56,7 +56,7 @@ namespace SuperLiteLethal
             return x * x + y * y + z * z + w * w <= SameRotation;
         }
 
-        // 창고에 넣은 가구는 배에서 먼 곳에 멈춰 있다.
+        // Furniture in storage stays still at a place far from the ship.
         private static bool BeforeFurniture(AutoParentToShip __instance)
         {
             return !__instance.disableObject || (__instance.transform.position - new Vector3(800f, -100f, 0f)).sqrMagnitude > SameStoragePosition;
@@ -74,7 +74,7 @@ namespace SuperLiteLethal
             FinishFade(__instance.poisonFilter, __state.z);
         }
 
-        /// <summary>Lerp로는 0에 닿는 데 수십 초가 걸려 보이지 않는 효과가 계속 켜져 있다. 사라지는 중일 때만 끝낸다.</summary>
+        /// <summary>Lerp takes tens of seconds to reach 0, so invisible effects stay enabled. Finish them, but only while they fade out.</summary>
         private static void FinishFade(Volume filter, float previousWeight)
         {
             float weight = filter.weight;
@@ -104,7 +104,7 @@ namespace SuperLiteLethal
             tipText = text ?? "";
         }
 
-        /// <summary>한 프레임에 [LMB]를 썼다가 [E]로 바꾸면 글자를 두 번 새로 그린다. 마지막 문구만 쓰게 한다.</summary>
+        /// <summary>Writing [LMB] and then [E] in one frame rebuilds the text twice. Write only the last text.</summary>
         public static IEnumerable<CodeInstruction> BufferHoverTip(IEnumerable<CodeInstruction> instructions)
         {
             MethodInfo getTip = AccessTools.DeclaredMethod(typeof(RedundantUpdates), nameof(GetTip));

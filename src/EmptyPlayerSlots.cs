@@ -7,12 +7,12 @@ using UnityEngine.Animations.Rigging;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// 게임은 접속자가 없는 플레이어 자리도 매 프레임 전부 갱신한다. MoreCompany로 자리를 50개로 늘리면
-    /// 혼자 있어도 49명분을 계산하므로, 비어 있는 자리는 사람이 들어올 때까지 재운다.
+    /// The game updates every player slot each frame, even without a player in it. When MoreCompany raises the slots to 50,
+    /// 49 of them are computed while playing alone, so empty slots sleep until somebody joins.
     /// </summary>
     public static class EmptyPlayerSlots
     {
-        /// <summary>퇴장 직후의 위치 이동과 정리가 끝나도록 기다리는 시간.</summary>
+        /// <summary>Time left after a player leaves for the game to move and clean up the slot.</summary>
         private const float SettleSeconds = 3f;
 
         private sealed class Slot
@@ -81,7 +81,7 @@ namespace SuperLiteLethal
         private static bool IsEmpty(PlayerControllerB player)
         {
             if (player.isPlayerControlled || player.isPlayerDead || player.isTestingPlayer) return false;
-            // 이전 사람의 상태 이상이 남아 있으면 게임이 0으로 되돌릴 때까지 둔다.
+            // If a status effect of the previous player remains, wait until the game has brought it back to 0.
             if (player.sinkingValue > 0f || player.isUnderwater || player.drunkness > 0f || player.poison > 0f) return false;
             PlayerControllerB local = GameNetworkManager.Instance == null ? null : GameNetworkManager.Instance.localPlayerController;
             return local != null && local != player;
@@ -95,7 +95,7 @@ namespace SuperLiteLethal
             SleepingRigs.UnionWith(slot.Rigs);
             Animator animator = player.playerBodyAnimator;
             if (animator == null) return;
-            // 애니메이터를 끄면 리깅 그래프가 끊길 수 있어, 안 보일 때만 멈추는 컬링을 쓴다.
+            // Disabling the animator can break the rigging graph, so use culling that stops it only while it is not visible.
             slot.OriginalCulling = animator.cullingMode;
             animator.cullingMode = AnimatorCullingMode.CullCompletely;
         }

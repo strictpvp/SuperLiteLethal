@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace SuperLiteLethal
 {
-    /// <summary>시작 화면과 행성 로딩 표시가 함께 쓰는 원형 진행률과 글자.</summary>
+    /// <summary>Progress ring and text shared by the startup screen and the planet loading display.</summary>
     internal static class LoadingUi
     {
         private const int RingPixels = 256;
@@ -25,7 +25,7 @@ namespace SuperLiteLethal
             return canvasObject;
         }
 
-        /// <summary>흐린 바탕 원과 그 위에 채워지는 원을 만든다.</summary>
+        /// <summary>Creates a faint background ring and the ring that fills up on top of it.</summary>
         internal static void AddRing(Transform parent, out Image track, out Image ring)
         {
             Sprite sprite = CreateRing();
@@ -61,12 +61,6 @@ namespace SuperLiteLethal
             return label;
         }
 
-        /// <summary>한글 글꼴 모드가 없으면 한글이 네모로 나온다.</summary>
-        internal static bool HasKorean(TMP_FontAsset font)
-        {
-            return font != null && font.HasCharacter('로', true, true) && font.HasCharacter('딩', true, true);
-        }
-
         private static Sprite CreateRing()
         {
             var pixels = new Color32[RingPixels * RingPixels];
@@ -82,7 +76,7 @@ namespace SuperLiteLethal
                     pixels[y * RingPixels + x] = new Color32(255, 255, 255, (byte)(alpha * 255f));
                 }
             }
-            // LethalSponge의 메모리 정리에 지워지지 않게 한다.
+            // Keep LethalSponge's memory cleanup from deleting it.
             var texture = new Texture2D(RingPixels, RingPixels, TextureFormat.RGBA32, false) { name = "SuperLiteLethal Ring", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(pixels);
             texture.Apply(false, true);

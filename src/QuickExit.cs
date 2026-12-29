@@ -11,12 +11,12 @@ using Object = UnityEngine.Object;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// 저장과 접속 종료가 끝나면 Unity가 메모리를 정리하는 것을 기다리지 않고 프로세스를 끝낸다.
-    /// 메모리는 프로세스가 끝나면 운영체제가 돌려받으므로 정리할 필요가 없다.
+    /// Ends the process once saving and disconnecting are done instead of waiting for Unity to free its memory.
+    /// The operating system takes the memory back when the process ends, so there is no need to clean it up.
     /// </summary>
     public static class QuickExit
     {
-        /// <summary>다른 종료 처리와 상대에게 보내는 접속 종료 알림이 끝나도록 기다리는 시간.</summary>
+        /// <summary>Time left for other quit handlers and for the disconnect message to reach the other players.</summary>
         private const int GraceMilliseconds = 500;
 
         private const string LethalPerformance = "LethalPerformance";
@@ -43,7 +43,7 @@ namespace SuperLiteLethal
             TryExit();
         }
 
-        // 두 신호가 오는 순서와 상관없이 둘 다 온 뒤에만 끝낸다.
+        // The two signals can come in any order. Exit only after both of them.
         private static void TryExit()
         {
             if (exiting || !quitting || !gameSaved) return;
@@ -63,8 +63,8 @@ namespace SuperLiteLethal
             new Thread(Exit) { IsBackground = true }.Start();
         }
 
-        /// <summary>LethalPerformance는 세이브를 모아 두었다가 자기 컴포넌트가 꺼질 때 파일에 쓴다. 그 저장을 지금 시킨다.</summary>
-        /// <returns>아직 저장되지 않은 것이 있을 수 있으면 false.</returns>
+        /// <summary>LethalPerformance collects saves and writes them when its component is disabled. Make it write them now.</summary>
+        /// <returns>False if something may still be unsaved.</returns>
         private static bool WriteDelayedSaves()
         {
             Assembly assembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == LethalPerformance);
