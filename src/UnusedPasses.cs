@@ -86,7 +86,8 @@ namespace SuperLiteLethal
 
         private void Apply(Camera camera)
         {
-            if (camera == null || !camera.TryGetComponent(out HDAdditionalCameraData data)) return;
+            // HDRP throws away what it knows about a camera that is off, and asking for it would create all of it again.
+            if (camera == null || !camera.isActiveAndEnabled || !camera.TryGetComponent(out HDAdditionalCameraData data)) return;
             Set(camera, data, FrameSettingsField.MotionVectors, NeedsMotionVectors(camera, data), motionVectors);
             Set(camera, data, FrameSettingsField.SubsurfaceScattering, scatteringNeeded, scattering);
         }
