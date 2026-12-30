@@ -73,7 +73,7 @@ namespace SuperLiteLethal
 
         private static bool BeforeDeduplication()
         {
-            // Resizing and sounds are off by default and stay with Sponge.
+            // Resizing is mixed with the search for originals, so with it Sponge does all of this itself. The same goes for sounds.
             if (!Enabled || resizeTextures.Value || audio.Value) return true;
             if (!textures.Value && !meshes.Value) return false;
             Stopwatch watch = Stopwatch.StartNew();
