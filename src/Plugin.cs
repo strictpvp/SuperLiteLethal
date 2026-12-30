@@ -30,6 +30,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> redundantUpdates = Config.Bind("CPU", "SkipRedundantUpdates", true, "Do not recompute resting ship furniture, cursor tips and faded screen effects every frame");
             ConfigEntry<bool> nodeSorting = Config.Bind("CPU", "FasterNodeSorting", true, "Read each node position once when enemies sort path nodes. Mostly helps the host");
             ConfigEntry<bool> finishedAnimations = Config.Bind("CPU", "SleepFinishedAnimations", true, "Stop computing animations of lamps, doors, vents and HUD messages that have already ended. They wake up as soon as the game uses them");
+            ConfigEntry<bool> volumeReset = Config.Bind("CPU", "FasterEffectBlending", true, "Reset only the effect settings that were changed before blending the effects of each camera, instead of all of them");
             LimitPhysicsCatchUp = Config.Bind("CPU", "LimitPhysicsCatchUp", true, "Catch up on at most 0.1 seconds of physics after a hitch. Below 10 FPS the game runs slower by that much");
             ConfigEntry<bool> quickStart = Config.Bind("Startup", "SkipLaunchScreen", true, "Show a loading screen instead of the launch mode window and go straight to the main menu in online mode. Turn off to play on LAN");
             ConfigEntry<bool> loadingDisplay = Config.Bind("HUD", "ShowLoadingProgress", true, "Show progress and each player's loading state in the bottom right corner while a planet loads. The progress is an estimate");
@@ -44,6 +45,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> invisibleGlass = Config.Bind("GPU", "SkipInvisibleGlass", true, "Do not draw the condensation on the helmet glass while it is fully transparent. It still appears in rain and steam");
             ConfigEntry<bool> coveredPanels = Config.Bind("GPU", "SkipCoveredPanels", true, "Do not draw the full screen HUD panels that are completely hidden behind the game view");
             ConfigEntry<bool> depthMips = Config.Bind("GPU", "SkipUnusedDepthMips", true, "Do not make smaller copies of the depth buffer when no effect reads them");
+            ConfigEntry<bool> stencilClear = Config.Bind("GPU", "SkipUnusedStencilClear", true, "Do not clear the stencil buffer for transparent objects when no effect reads it. Works together with SkipEmptyPasses");
             ConfigEntry<bool> blackLights = Config.Bind("GPU", "SkipBlackLights", true, "Do not compute lamps whose brightness is exactly 0 or draw their shadows");
             ConfigEntry<bool> depthCopy = Config.Bind("GPU", "SkipUnusedDepthCopy", true, "Do not copy the depth buffer into textures of which only the color is shown. Turn off if another mod needs that depth");
             ConfigEntry<bool> directHud = Config.Bind("GPU", "DrawHudDirectly", true, "Draw the HUD straight onto the screen instead of through the whole 3D pipeline. HDRP takes over whenever the HUD shows a 3D object or a color effect. Without the rounding errors of the color step, the picture gets about 1/255 darker");
@@ -76,6 +78,7 @@ namespace SuperLiteLethal
             if (coveredPanels.Value) TryPatch("SkipCoveredPanels", () => CoveredPanels.Patch(harmony));
             if (depthMips.Value) TryPatch("SkipUnusedDepthMips", () => DepthMips.Patch(harmony));
             if (blackLights.Value) TryPatch("SkipBlackLights", () => BlackLights.Patch(harmony));
+            if (stencilClear.Value) TryPatch("SkipUnusedStencilClear", () => StencilClear.Patch(harmony));
             if (depthCopy.Value) TryPatch("SkipUnusedDepthCopy", () => DepthCopy.Patch(harmony));
             if (directHud.Value) TryPatch("DrawHudDirectly", () => DirectHud.Patch(harmony));
             if (neutralColors.Value) TryPatch("SkipNeutralColors", () => NeutralColors.Patch(harmony));
@@ -101,6 +104,7 @@ namespace SuperLiteLethal
                 host.AddComponent<FasterLoading>();
             }
             if (finishedAnimations.Value)
+            if (volumeReset.Value) TryPatch("FasterEffectBlending", () => VolumeReset.Patch(harmony));
             {
                 TryPatch("SleepFinishedAnimations", () =>
                 {

@@ -165,7 +165,7 @@ namespace SuperLiteLethal
                 || Active<DepthOfField>(stack, settings, FrameSettingsField.DepthOfField);
         }
 
-        private static bool HasCustomEffects()
+        internal static bool HasCustomEffects()
         {
             HDRenderPipelineGlobalSettings global = HDRenderPipelineGlobalSettings.instance;
             return global.beforeTAACustomPostProcesses.Count + global.beforePostProcessCustomPostProcesses.Count + global.afterPostProcessBlursCustomPostProcesses.Count + global.afterPostProcessCustomPostProcesses.Count > 0;

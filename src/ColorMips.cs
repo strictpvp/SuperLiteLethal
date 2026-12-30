@@ -91,7 +91,13 @@ namespace SuperLiteLethal
             if (camera.IsSSREnabled() || camera.IsSSREnabled(true) || camera.IsSSGIEnabled()) return true;
             FrameSettings settings = camera.frameSettings;
             if (settings.IsEnabled(FrameSettingsField.Water) || settings.IsEnabled(FrameSettingsField.RayTracing)) return true;
-            if (!settings.IsEnabled(FrameSettingsField.CustomPass)) return false;
+            return HasOtherFilter(camera);
+        }
+
+        /// <summary>Whether a screen effect other than the game's own filter runs on this camera.</summary>
+        internal static bool HasOtherFilter(HDCamera camera)
+        {
+            if (!camera.frameSettings.IsEnabled(FrameSettingsField.CustomPass)) return false;
             foreach (CustomPassVolume volume in CustomPassVolume.m_OverlappingPassVolumes)
             {
                 if (volume == null || !volume.WillExecuteInjectionPoint(camera)) continue;
