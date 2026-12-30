@@ -28,6 +28,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(UseGameLibs)' != 'true'">
     <Reference Include="$(Managed)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(Managed)/Assembly-CSharp-firstpass.dll" Private="false" />
     <Reference Include="$(Managed)/DunGen.dll" Private="false" />
     <Reference Include="$(Managed)/Unity.*.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.dll" Private="false" />
