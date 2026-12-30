@@ -22,7 +22,6 @@ namespace SuperLiteLethal
         private const int LoadTypeOffset = 0x4C;
 
         private static readonly AccessTools.FieldRef<UnityEngine.Object, IntPtr> pointerOf = AccessTools.FieldRefAccess<UnityEngine.Object, IntPtr>("m_CachedPtr");
-        private static readonly HashSet<int> compact = new HashSet<int>();
         private static readonly HashSet<AudioClip> playing = new HashSet<AudioClip>();
 
         public static bool Enabled = true;
@@ -35,6 +34,7 @@ namespace SuperLiteLethal
                 return;
             }
             harmony.Patch(AccessTools.DeclaredMethod(typeof(AudioClip), nameof(AudioClip.GetData), new[] { typeof(float[]), typeof(int) }), prefix: new HarmonyMethod(typeof(CompactSounds), nameof(BeforeGetData)));
+            if (!SoundLoader.Install()) Plugin.Log.LogInfo("Long sounds are decoded once and then compressed again, because the engine differs from the expected one");
             SceneManager.sceneLoaded += (scene, mode) => CompactAll();
         }
 
@@ -60,7 +60,6 @@ namespace SuperLiteLethal
                     Plugin.Log.LogWarning("CompactSounds is disabled: the engine keeps the load type somewhere else");
                     break;
                 }
-                compact.Add(clip.GetInstanceID());
                 count++;
                 // Sounds that are not loaded yet follow the new type once they are played.
                 if (state != AudioDataLoadState.Loaded) continue;
@@ -86,10 +85,12 @@ namespace SuperLiteLethal
         /// <summary>Samples can only be read from decoded sounds. The game never does it, but other mods might.</summary>
         private static void BeforeGetData(AudioClip __instance)
         {
-            if (compact.Count == 0 || !compact.Remove(__instance.GetInstanceID())) return;
+            if (__instance.loadType != AudioClipLoadType.CompressedInMemory || __instance.length < MinimumLength || __instance.GetInstanceID() <= 0) return;
             if (!SetLoadType(__instance, AudioClipLoadType.DecompressOnLoad)) return;
+            SoundLoader.Active = false;
             __instance.UnloadAudioData();
             __instance.LoadAudioData();
+            SoundLoader.Active = true;
         }
     }
 }
