@@ -191,6 +191,8 @@ namespace SuperLiteLethal
             commands.DrawRendererList(context.CreateRendererList(list));
             context.ExecuteCommandBuffer(commands);
             CommandBufferPool.Release(commands);
+            // Unity leaves canvases that lie over the whole screen, such as the FPS display, to HDRP, which draws them after the HUD.
+            if (SupportedRenderingFeatures.active.rendersUIOverlay) context.DrawUIOverlay(camera);
             context.Submit();
             endCamera(context, camera);
             if (reported) return;

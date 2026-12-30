@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.27.1")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.27.2")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
