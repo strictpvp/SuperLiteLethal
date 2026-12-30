@@ -7,7 +7,8 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.27.2")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.28.0")]
+    [BepInDependency(FasterDeduplication.SpongeId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
@@ -29,7 +30,10 @@ namespace SuperLiteLethal
             ConfigEntry<bool> repeatedWork = Config.Bind("CPU", "FixRepeatedWork", true, "Stop the map screen path, entrance searches and foliage material copies from being repeated every frame");
             ConfigEntry<bool> redundantUpdates = Config.Bind("CPU", "SkipRedundantUpdates", true, "Do not recompute resting ship furniture, cursor tips and faded screen effects every frame");
             ConfigEntry<bool> nodeSorting = Config.Bind("CPU", "FasterNodeSorting", true, "Read each node position once when enemies sort path nodes. Mostly helps the host");
+            ConfigEntry<bool> moldSearch = Config.Bind("CPU", "FasterVainShrouds", true, "Compare each vain shroud only with those near it when a moon with vain shrouds loads");
+            ConfigEntry<bool> tileSearch = Config.Bind("CPU", "FasterRoomSearch", true, "Do not search all rooms of the building for the player while the player is outside");
             ConfigEntry<bool> finishedAnimations = Config.Bind("CPU", "SleepFinishedAnimations", true, "Stop computing animations of lamps, doors, vents and HUD messages that have already ended. They wake up as soon as the game uses them");
+            ConfigEntry<bool> volumeReset = Config.Bind("CPU", "FasterEffectBlending", true, "Reset only the effect settings that were changed before blending the effects of each camera, instead of all of them");
             LimitPhysicsCatchUp = Config.Bind("CPU", "LimitPhysicsCatchUp", true, "Catch up on at most 0.1 seconds of physics after a hitch. Below 10 FPS the game runs slower by that much");
             ConfigEntry<bool> quickStart = Config.Bind("Startup", "SkipLaunchScreen", true, "Show a loading screen instead of the launch mode window and go straight to the main menu in online mode. Turn off to play on LAN");
             ConfigEntry<bool> loadingDisplay = Config.Bind("HUD", "ShowLoadingProgress", true, "Show progress and each player's loading state in the bottom right corner while a planet loads. The progress is an estimate");
@@ -44,6 +48,9 @@ namespace SuperLiteLethal
             ConfigEntry<bool> invisibleGlass = Config.Bind("GPU", "SkipInvisibleGlass", true, "Do not draw the condensation on the helmet glass while it is fully transparent. It still appears in rain and steam");
             ConfigEntry<bool> coveredPanels = Config.Bind("GPU", "SkipCoveredPanels", true, "Do not draw the full screen HUD panels that are completely hidden behind the game view");
             ConfigEntry<bool> depthMips = Config.Bind("GPU", "SkipUnusedDepthMips", true, "Do not make smaller copies of the depth buffer when no effect reads them");
+            ConfigEntry<bool> hiddenHelmetCamera = Config.Bind("GPU", "SkipHiddenHelmetCamera", true, "Do not draw the helmet camera of the ship's radar while its picture is hidden, which is the case when the radar follows you");
+            ConfigEntry<bool> spreadMonitors = Config.Bind("GPU", "SpreadMonitorCameras", true, "Draw the pictures of the ship's monitors in different frames instead of all in the same one. Their frame rate stays the same");
+            ConfigEntry<bool> stencilClear = Config.Bind("GPU", "SkipUnusedStencilClear", true, "Do not clear the stencil buffer for transparent objects when no effect reads it. Works together with SkipEmptyPasses");
             ConfigEntry<bool> blackLights = Config.Bind("GPU", "SkipBlackLights", true, "Do not compute lamps whose brightness is exactly 0 or draw their shadows");
             ConfigEntry<bool> depthCopy = Config.Bind("GPU", "SkipUnusedDepthCopy", true, "Do not copy the depth buffer into textures of which only the color is shown. Turn off if another mod needs that depth");
             ConfigEntry<bool> directHud = Config.Bind("GPU", "DrawHudDirectly", true, "Draw the HUD straight onto the screen instead of through the whole 3D pipeline. HDRP takes over whenever the HUD shows a 3D object or a color effect. Without the rounding errors of the color step, the picture gets about 1/255 darker");
@@ -52,6 +59,10 @@ namespace SuperLiteLethal
             ConfigEntry<bool> unusedPasses = Config.Bind("GPU", "SkipUnusedPasses", true, "Turn off rendering passes that nothing on screen uses (motion vectors, skin buffers). They come back when needed");
 
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "Do more loading work per frame so that the ship and planets load faster. The picture may stutter more while loading");
+            ConfigEntry<bool> fasterDeduplication = Config.Bind("Loading", "FasterDeduplication", true, "Only with LethalSponge: find the same duplicate textures and meshes much faster, and leave the cleanup after each landing to the one at the end of the day");
+            ConfigEntry<bool> compactSounds = Config.Bind("Memory", "CompactSounds", true, "Keep sounds longer than 5 seconds compressed in memory and decode them while they play. Saves several hundred MB and loading time. They sound the same");
+            ConfigEntry<bool> compactShaders = Config.Bind("Memory", "CompactShaders", true, "Unpack only the parts of shaders that are being used instead of keeping all of them unpacked. Saves about 300 MB and does not change the picture");
+            ConfigEntry<bool> compactReflections = Config.Bind("Memory", "CompactReflections", true, "Start with a small texture for reflections and enlarge it when needed, instead of always reserving about 700 MB of video memory");
             ShowFps = Config.Bind("HUD", "ShowFps", true, "Show the FPS in a corner of the screen. Changes apply immediately");
             FpsCorner = Config.Bind("HUD", "FpsCorner", ScreenCorner.TopRight, "Corner in which the FPS is shown");
 
@@ -64,6 +75,8 @@ namespace SuperLiteLethal
             if (restingItems.Value) TryPatch("RestingItems", () => RestingItems.Patch(harmony));
             if (redundantUpdates.Value) TryPatch("SkipRedundantUpdates", () => RedundantUpdates.Patch(harmony));
             if (nodeSorting.Value) TryPatch("FasterNodeSorting", () => NodeSorting.Patch(harmony));
+            if (moldSearch.Value) TryPatch("FasterVainShrouds", () => MoldSearch.Patch(harmony));
+            if (tileSearch.Value) TryPatch("FasterRoomSearch", () => TileSearch.Patch(harmony));
             if (idleObjects.Value) TryPatch("IdleWorldObjects", () => IdleWorldObjects.Patch(harmony));
             if (emptyPasses.Value) TryPatch("SkipEmptyPasses", () => EmptyPasses.Patch(harmony));
             if (flatCameras.Value) TryPatch("SimplifyFlatCameras", () => FlatCameras.Patch(harmony));
@@ -76,6 +89,9 @@ namespace SuperLiteLethal
             if (coveredPanels.Value) TryPatch("SkipCoveredPanels", () => CoveredPanels.Patch(harmony));
             if (depthMips.Value) TryPatch("SkipUnusedDepthMips", () => DepthMips.Patch(harmony));
             if (blackLights.Value) TryPatch("SkipBlackLights", () => BlackLights.Patch(harmony));
+            if (stencilClear.Value) TryPatch("SkipUnusedStencilClear", () => StencilClear.Patch(harmony));
+            if (hiddenHelmetCamera.Value) TryPatch("SkipHiddenHelmetCamera", () => MonitorCameras.PatchHidden(harmony));
+            if (spreadMonitors.Value) TryPatch("SpreadMonitorCameras", () => MonitorCameras.PatchSpread(harmony));
             if (depthCopy.Value) TryPatch("SkipUnusedDepthCopy", () => DepthCopy.Patch(harmony));
             if (directHud.Value) TryPatch("DrawHudDirectly", () => DirectHud.Patch(harmony));
             if (neutralColors.Value) TryPatch("SkipNeutralColors", () => NeutralColors.Patch(harmony));
@@ -95,12 +111,17 @@ namespace SuperLiteLethal
                     host.AddComponent<StartupScreen>();
                 });
             }
+            if (fasterDeduplication.Value) TryPatch("FasterDeduplication", () => FasterDeduplication.Patch(harmony));
+            if (compactShaders.Value) TryPatch("CompactShaders", ShaderMemory.Apply);
+            if (compactSounds.Value) TryPatch("CompactSounds", () => CompactSounds.Patch(harmony));
+            if (compactReflections.Value) TryPatch("CompactReflections", () => ReflectionAtlas.Patch(harmony));
             if (fasterLoading.Value)
             {
                 TryPatch("FasterLoading", () => FasterLoading.Patch(harmony));
                 host.AddComponent<FasterLoading>();
             }
             if (finishedAnimations.Value)
+            if (volumeReset.Value) TryPatch("FasterEffectBlending", () => VolumeReset.Patch(harmony));
             {
                 TryPatch("SleepFinishedAnimations", () =>
                 {

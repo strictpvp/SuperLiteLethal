@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using GameNetcodeStuff;
 using HarmonyLib;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Animations.Rigging;
 
@@ -19,8 +20,11 @@ namespace SuperLiteLethal
         {
             public float EmptySince = -1f;
             public bool Asleep;
-            public AnimatorCullingMode OriginalCulling;
             public RigBuilder[] Rigs;
+
+            /// <summary>Everything that was changed for the sleep, to undo exactly that.</summary>
+            public readonly List<KeyValuePair<Animator, AnimatorCullingMode>> Animators = new List<KeyValuePair<Animator, AnimatorCullingMode>>();
+            public readonly List<Behaviour> Paused = new List<Behaviour>();
         }
 
         private static readonly Dictionary<PlayerControllerB, Slot> Slots = new Dictionary<PlayerControllerB, Slot>();
@@ -93,11 +97,25 @@ namespace SuperLiteLethal
             SleepingCount++;
             slot.Rigs = player.GetComponentsInChildren<RigBuilder>(true);
             SleepingRigs.UnionWith(slot.Rigs);
-            Animator animator = player.playerBodyAnimator;
-            if (animator == null) return;
-            // Disabling the animator can break the rigging graph, so use culling that stops it only while it is not visible.
-            slot.OriginalCulling = animator.cullingMode;
-            animator.cullingMode = AnimatorCullingMode.CullCompletely;
+            // Disabling an animator can break the rigging graph, so use culling that stops it only while it is not visible.
+            foreach (Animator animator in player.GetComponentsInChildren<Animator>(true))
+            {
+                slot.Animators.Add(new KeyValuePair<Animator, AnimatorCullingMode>(animator, animator.cullingMode));
+                animator.cullingMode = AnimatorCullingMode.CullCompletely;
+            }
+            // Both only have an Update. It muffles sounds that nobody makes here, or looks for a change of scene that players never go through.
+            Pause(slot, player.GetComponentsInChildren<OccludeAudio>(true));
+            Pause(slot, player.GetComponentsInChildren<NetworkObject>(true));
+        }
+
+        private static void Pause(Slot slot, Behaviour[] behaviours)
+        {
+            foreach (Behaviour behaviour in behaviours)
+            {
+                if (!behaviour.enabled) continue;
+                behaviour.enabled = false;
+                slot.Paused.Add(behaviour);
+            }
         }
 
         private static void Wake(PlayerControllerB player, Slot slot)
@@ -105,7 +123,16 @@ namespace SuperLiteLethal
             slot.Asleep = false;
             SleepingCount--;
             SleepingRigs.ExceptWith(slot.Rigs);
-            if (player.playerBodyAnimator != null) player.playerBodyAnimator.cullingMode = slot.OriginalCulling;
+            foreach (KeyValuePair<Animator, AnimatorCullingMode> entry in slot.Animators)
+            {
+                if (entry.Key != null) entry.Key.cullingMode = entry.Value;
+            }
+            foreach (Behaviour behaviour in slot.Paused)
+            {
+                if (behaviour != null) behaviour.enabled = true;
+            }
+            slot.Animators.Clear();
+            slot.Paused.Clear();
         }
     }
 }

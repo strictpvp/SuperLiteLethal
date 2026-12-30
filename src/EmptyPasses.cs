@@ -9,14 +9,14 @@ using UnityEngine.Rendering.RendererUtils;
 namespace SuperLiteLethal
 {
     /// <summary>
-    /// HDRP creates, clears, fills and reads screen-sized buffers even when no decal or shadow mask is visible.
+    /// HDRP creates, clears, fills and reads screen-sized buffers even when no decal, shadow mask or distortion is visible.
     /// Skips those passes only in frames that have nothing to draw. The picture is the same.
     /// </summary>
     public static class EmptyPasses
     {
         public static bool Enabled = true;
 
-        private static readonly List<RendererList> queries = new List<RendererList>(2);
+        private static readonly List<RendererList> queries = new List<RendererList>(3);
         private static ScriptableRenderContext renderContext;
         private static bool failed;
 
@@ -36,7 +36,7 @@ namespace SuperLiteLethal
             if (!Enabled || failed || hdCamera.camera.cameraType != CameraType.Game || StackedCameras.Contains(hdCamera)) return;
             try
             {
-                SkipDecalsAndLowRes(__instance, hdCamera, cullResults);
+                SkipEmptyLists(__instance, hdCamera, cullResults);
             }
             catch (Exception e)
             {
@@ -55,7 +55,7 @@ namespace SuperLiteLethal
             hdCamera.frameSettings = settings;
         }
 
-        private static void SkipDecalsAndLowRes(HDRenderPipeline pipeline, HDCamera camera, CullingResults culling)
+        private static void SkipEmptyLists(HDRenderPipeline pipeline, HDCamera camera, CullingResults culling)
         {
             FrameSettings settings = camera.frameSettings;
             // Without a full depth prepass, turning decals off shrinks what is drawn in advance and changes the order of overlapping faces.
@@ -63,10 +63,12 @@ namespace SuperLiteLethal
             // If a decal projector is visible there is no need to build the lists. Depth of field blurs near objects differently without the decal pass.
             bool checkDecals = fullPrepass && !DepthMips.HasDepthOfField(camera) && settings.IsEnabled(FrameSettingsField.Decals) && DecalSystem.instance.m_DecalSetsRenderList.Count == 0;
             bool checkLowRes = settings.IsEnabled(FrameSettingsField.LowResTransparent) && settings.IsEnabled(FrameSettingsField.TransparentObjects);
-            if (!checkDecals && !checkLowRes) return;
+            bool checkDistortion = settings.IsEnabled(FrameSettingsField.Distortion);
+            if (!checkDecals && !checkLowRes && !checkDistortion) return;
 
             RendererList decals = default;
             RendererList lowRes = default;
+            RendererList distortion = default;
             queries.Clear();
             if (checkDecals)
             {
@@ -79,6 +81,11 @@ namespace SuperLiteLethal
                 lowRes = renderContext.CreateRendererList(new RendererListDesc(pipeline.m_AllTransparentPassNames, culling, camera.camera) { renderQueueRange = HDRenderQueue.k_RenderQueue_LowTransparent });
                 queries.Add(lowRes);
             }
+            if (checkDistortion)
+            {
+                distortion = renderContext.CreateRendererList(new RendererListDesc(HDShaderPassNames.s_DistortionVectorsName, culling, camera.camera) { renderQueueRange = RenderQueueRange.all });
+                queries.Add(distortion);
+            }
             renderContext.PrepareRendererListsAsync(queries);
 
             if (checkDecals && renderContext.QueryRendererListStatus(decals) == RendererListStatus.kRendererListEmpty)
@@ -87,6 +94,11 @@ namespace SuperLiteLethal
                 settings.SetEnabled(FrameSettingsField.DecalLayers, false);
             }
             if (checkLowRes && renderContext.QueryRendererListStatus(lowRes) == RendererListStatus.kRendererListEmpty) settings.SetEnabled(FrameSettingsField.LowResTransparent, false);
+            if (checkDistortion && renderContext.QueryRendererListStatus(distortion) == RendererListStatus.kRendererListEmpty)
+            {
+                settings.SetEnabled(FrameSettingsField.Distortion, false);
+                settings.SetEnabled(FrameSettingsField.RoughDistortion, false);
+            }
             camera.frameSettings = settings;
         }
     }
