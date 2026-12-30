@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameNetcodeStuff;
 using HarmonyLib;
 using UnityEngine;
 
@@ -23,12 +24,15 @@ namespace SuperLiteLethal
         }
 
         private static readonly Dictionary<ManualCameraRenderer, Turn> waiting = new Dictionary<ManualCameraRenderer, Turn>();
+        private static readonly HashSet<ManualCameraRenderer> paused = new HashSet<ManualCameraRenderer>();
+        private static Terminal terminal;
         private static Camera drawn;
         private static int drawnFrame = -1;
 
         public static void PatchHidden(Harmony harmony)
         {
             harmony.Patch(AccessTools.DeclaredMethod(typeof(ManualCameraRenderer), "LateUpdate"), postfix: new HarmonyMethod(typeof(MonitorCameras), nameof(AfterLateUpdate)));
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(ManualCameraRenderer), "Update"), postfix: new HarmonyMethod(typeof(MonitorCameras), nameof(AfterOverriddenUpdate)));
         }
 
         public static void PatchSpread(Harmony harmony)
@@ -46,6 +50,39 @@ namespace SuperLiteLethal
             Camera camera = __instance.headMountedCam;
             if (camera == null || !camera.enabled || __instance.headMountedCamUI == null || __instance.headMountedCamUI.enabled) return;
             camera.enabled = false;
+        }
+
+        /// <summary>
+        /// In orbit the radar shows the planet. The game then leaves its camera on even if nobody looks at the screen, unlike on a planet.
+        /// </summary>
+        private static void AfterOverriddenUpdate(ManualCameraRenderer __instance)
+        {
+            if (!SkipHidden || !__instance.overrideCameraForOtherUse)
+            {
+                paused.Remove(__instance);
+                return;
+            }
+            Camera camera = __instance.cam;
+            if (camera == null || __instance.mesh == null || __instance != StartOfRound.Instance.mapScreen) return;
+            if (IsWatched(__instance))
+            {
+                if (paused.Remove(__instance)) camera.enabled = true;
+            }
+            else if (camera.enabled)
+            {
+                camera.enabled = false;
+                paused.Add(__instance);
+            }
+        }
+
+        /// <summary>The same conditions as on a planet, and the terminal can show the picture as well.</summary>
+        private static bool IsWatched(ManualCameraRenderer monitor)
+        {
+            if (monitor.mesh.isVisible || monitor.mesh2 != null && monitor.mesh2.isVisible) return true;
+            PlayerControllerB player = GameNetworkManager.Instance.localPlayerController;
+            if (player == null || player.inTerminalMenu) return true;
+            if (terminal == null) terminal = Object.FindObjectOfType<Terminal>();
+            return terminal != null && terminal.displayingPersistentImage == monitor.cam.targetTexture && terminal.terminalUIScreen.isActiveAndEnabled;
         }
 
         private static void AfterUpdate(ManualCameraRenderer __instance, ref float ___elapsed, bool ___mapCameraMaxFramerate)

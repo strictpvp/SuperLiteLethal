@@ -48,7 +48,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> invisibleGlass = Config.Bind("GPU", "SkipInvisibleGlass", true, "Do not draw the condensation on the helmet glass while it is fully transparent. It still appears in rain and steam");
             ConfigEntry<bool> coveredPanels = Config.Bind("GPU", "SkipCoveredPanels", true, "Do not draw the full screen HUD panels that are completely hidden behind the game view");
             ConfigEntry<bool> depthMips = Config.Bind("GPU", "SkipUnusedDepthMips", true, "Do not make smaller copies of the depth buffer when no effect reads them");
-            ConfigEntry<bool> hiddenHelmetCamera = Config.Bind("GPU", "SkipHiddenHelmetCamera", true, "Do not draw the helmet camera of the ship's radar while its picture is hidden, which is the case when the radar follows you");
+            ConfigEntry<bool> hiddenHelmetCamera = Config.Bind("GPU", "SkipHiddenHelmetCamera", true, "Do not draw the radar camera in orbit while nobody looks at the screen, or the radar's helmet camera while its picture is hidden, which is the case when the radar follows you");
             ConfigEntry<bool> spreadMonitors = Config.Bind("GPU", "SpreadMonitorCameras", true, "Draw the pictures of the ship's monitors in different frames instead of all in the same one. Their frame rate stays the same");
             ConfigEntry<bool> stencilClear = Config.Bind("GPU", "SkipUnusedStencilClear", true, "Do not clear the stencil buffer for transparent objects when no effect reads it. Works together with SkipEmptyPasses");
             ConfigEntry<bool> blackLights = Config.Bind("GPU", "SkipBlackLights", true, "Do not compute lamps whose brightness is exactly 0 or draw their shadows");
@@ -61,7 +61,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "Do more loading work per frame so that the ship and planets load faster. The picture may stutter more while loading");
             ConfigEntry<bool> fasterDeduplication = Config.Bind("Loading", "FasterDeduplication", true, "Only with LethalSponge: find the same duplicate textures and meshes much faster, and leave the cleanup after each landing to the one at the end of the day");
             ConfigEntry<bool> compactSounds = Config.Bind("Memory", "CompactSounds", true, "Keep sounds longer than 5 seconds compressed in memory and decode them while they play. Saves several hundred MB and loading time. They sound the same");
-            ConfigEntry<bool> compactShaders = Config.Bind("Memory", "CompactShaders", true, "Unpack only the parts of shaders that are being used instead of keeping all of them unpacked. Saves about 300 MB and does not change the picture");
+            ConfigEntry<bool> compactShaders = Config.Bind("Memory", "CompactShaders", true, "Unpack only the parts of shaders that are being used instead of keeping all of them unpacked. Saves about 200 MB and does not change the picture");
             ConfigEntry<bool> compactReflections = Config.Bind("Memory", "CompactReflections", true, "Start with a small texture for reflections and enlarge it when needed, instead of always reserving about 700 MB of video memory");
             ShowFps = Config.Bind("HUD", "ShowFps", true, "Show the FPS in a corner of the screen. Changes apply immediately");
             FpsCorner = Config.Bind("HUD", "FpsCorner", ScreenCorner.TopRight, "Corner in which the FPS is shown");
