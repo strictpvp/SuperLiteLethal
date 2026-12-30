@@ -31,6 +31,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> redundantUpdates = Config.Bind("CPU", "SkipRedundantUpdates", true, "Do not recompute resting ship furniture, cursor tips and faded screen effects every frame");
             ConfigEntry<bool> nodeSorting = Config.Bind("CPU", "FasterNodeSorting", true, "Read each node position once when enemies sort path nodes. Mostly helps the host");
             ConfigEntry<bool> moldSearch = Config.Bind("CPU", "FasterVainShrouds", true, "Compare each vain shroud only with those near it when a moon with vain shrouds loads");
+            ConfigEntry<bool> tileSearch = Config.Bind("CPU", "FasterRoomSearch", true, "Do not search all rooms of the building for the player while the player is outside");
             ConfigEntry<bool> finishedAnimations = Config.Bind("CPU", "SleepFinishedAnimations", true, "Stop computing animations of lamps, doors, vents and HUD messages that have already ended. They wake up as soon as the game uses them");
             ConfigEntry<bool> volumeReset = Config.Bind("CPU", "FasterEffectBlending", true, "Reset only the effect settings that were changed before blending the effects of each camera, instead of all of them");
             LimitPhysicsCatchUp = Config.Bind("CPU", "LimitPhysicsCatchUp", true, "Catch up on at most 0.1 seconds of physics after a hitch. Below 10 FPS the game runs slower by that much");
@@ -72,6 +73,7 @@ namespace SuperLiteLethal
             if (redundantUpdates.Value) TryPatch("SkipRedundantUpdates", () => RedundantUpdates.Patch(harmony));
             if (nodeSorting.Value) TryPatch("FasterNodeSorting", () => NodeSorting.Patch(harmony));
             if (moldSearch.Value) TryPatch("FasterVainShrouds", () => MoldSearch.Patch(harmony));
+            if (tileSearch.Value) TryPatch("FasterRoomSearch", () => TileSearch.Patch(harmony));
             if (idleObjects.Value) TryPatch("IdleWorldObjects", () => IdleWorldObjects.Patch(harmony));
             if (emptyPasses.Value) TryPatch("SkipEmptyPasses", () => EmptyPasses.Patch(harmony));
             if (flatCameras.Value) TryPatch("SimplifyFlatCameras", () => FlatCameras.Patch(harmony));
