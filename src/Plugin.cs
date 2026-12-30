@@ -61,6 +61,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "Do more loading work per frame so that the ship and planets load faster. The picture may stutter more while loading");
             ConfigEntry<bool> fasterDeduplication = Config.Bind("Loading", "FasterDeduplication", true, "Only with LethalSponge: find the same duplicate textures and meshes much faster, and leave the cleanup after each landing to the one at the end of the day");
             ConfigEntry<bool> fasterSaving = Config.Bind("Loading", "FasterSaving", true, "Read and write the save file once per save instead of once per value. Not needed with LethalPerformance, which does the same");
+            ConfigEntry<bool> compactSounds = Config.Bind("Memory", "CompactSounds", true, "Keep sounds longer than 5 seconds compressed in memory and decode them while they play. Saves several hundred MB. They sound the same");
             ShowFps = Config.Bind("HUD", "ShowFps", true, "Show the FPS in a corner of the screen. Changes apply immediately");
             FpsCorner = Config.Bind("HUD", "FpsCorner", ScreenCorner.TopRight, "Corner in which the FPS is shown");
 
@@ -111,6 +112,7 @@ namespace SuperLiteLethal
             }
             if (fasterDeduplication.Value) TryPatch("FasterDeduplication", () => FasterDeduplication.Patch(harmony));
             if (fasterSaving.Value) TryPatch("FasterSaving", () => SaveBatches.Patch(harmony));
+            if (compactSounds.Value) TryPatch("CompactSounds", () => CompactSounds.Patch(harmony));
             if (fasterLoading.Value)
             {
                 TryPatch("FasterLoading", () => FasterLoading.Patch(harmony));
