@@ -60,4 +60,4 @@ dotnet build -c Release -p:BepInExCore=<path to BepInEx/core> -o out
 
 To build against an installed game, add `-p:Managed=<path to Lethal Company_Data/Managed>`. Otherwise the `LethalCompany.GameLibs.Steam` package from NuGet is used.
 
-Every push to `main` is built by GitHub Actions and uploaded to the `latest` pre-release, replacing the previous build.
+GitHub Actions builds every push to `main`. A push that raises the version is also published as a new release, and older releases stay available.
