@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.28.1")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.29.0")]
     [BepInDependency(FasterDeduplication.SpongeId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -60,7 +60,7 @@ namespace SuperLiteLethal
 
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "Do more loading work per frame so that the ship and planets load faster. The picture may stutter more while loading");
             ConfigEntry<bool> fasterDeduplication = Config.Bind("Loading", "FasterDeduplication", true, "Only with LethalSponge: find the same duplicate textures and meshes much faster, and leave the cleanup after each landing to the one at the end of the day");
-            ConfigEntry<bool> compactSounds = Config.Bind("Memory", "CompactSounds", true, "Keep sounds longer than 5 seconds compressed in memory and decode them while they play. Saves several hundred MB and loading time. They sound the same");
+            ConfigEntry<bool> compactSounds = Config.Bind("Memory", "CompactSounds", true, "Keep sounds longer than 2 seconds compressed in memory and decode them while they play. Saves several hundred MB and loading time. They sound the same");
             ConfigEntry<bool> compactShaders = Config.Bind("Memory", "CompactShaders", true, "Unpack only the parts of shaders that are being used instead of keeping all of them unpacked. Saves about 200 MB and does not change the picture");
             ConfigEntry<bool> compactReflections = Config.Bind("Memory", "CompactReflections", true, "Start with a small texture for reflections and enlarge it when needed, instead of always reserving about 700 MB of video memory");
             ConfigEntry<bool> compactShadows = Config.Bind("Memory", "CompactShadows", true, "Start with a small texture for shadows that the game keeps between frames and enlarge it when needed. Saves about 100 MB in dungeons and does not change the picture. Not used together with ReuseShadows, which needs all of it");

@@ -12,6 +12,7 @@ namespace SuperLiteLethal
         // The start of the function that turns the load type into decoder flags. Every way to load a sound calls it, with the sound in rcx and rdi.
         private const int Site = 0xBDB7A0;
         private const int SiteLength = 6;
+        private const int LengthOffset = 27;
         private const int FlagOffset = 56;
         private const uint AllocateNow = 0x3000;
         private const uint ExecuteReadWrite = 0x40;
@@ -27,7 +28,7 @@ namespace SuperLiteLethal
             0x75, 0x19, // jne original
             0x83, 0xBF, 0x98, 0x00, 0x00, 0x00, 0x01, // cmp dword [rdi+98h], 1 (format: Vorbis)
             0x75, 0x10, // jne original
-            0x81, 0x7F, 0x48, 0x00, 0x00, 0xA0, 0x40, // cmp dword [rdi+48h], 5.0f (length)
+            0x81, 0x7F, 0x48, 0x00, 0x00, 0x00, 0x00, // cmp dword [rdi+48h], minimum length
             0x7C, 0x07, // jl original
             0xC7, 0x47, 0x4C, 0x01, 0x00, 0x00, 0x00, // mov dword [rdi+4Ch], 1 (compressed in memory)
             0x8B, 0x89, 0x98, 0x00, 0x00, 0x00, // original
@@ -58,6 +59,7 @@ namespace SuperLiteLethal
             IntPtr memory = AllocateNear(module);
             if (memory == IntPtr.Zero) return false;
             Marshal.Copy(code, 0, memory, code.Length);
+            Marshal.Copy(BitConverter.GetBytes(CompactSounds.MinimumLength), 0, memory + LengthOffset, sizeof(float));
             Marshal.WriteInt32(memory, code.Length - 4, Distance(memory + code.Length, site + SiteLength));
             var jump = new byte[] { 0xE9, 0, 0, 0, 0, 0x90, expected[6], expected[7] };
             BitConverter.GetBytes(Distance(site + 5, memory)).CopyTo(jump, 1);

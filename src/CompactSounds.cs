@@ -15,7 +15,7 @@ namespace SuperLiteLethal
     public static class CompactSounds
     {
         /// <summary>Short sounds stay decoded. They need little memory and many of them play at once.</summary>
-        private const float MinimumLength = 5f;
+        internal const float MinimumLength = 2f;
 
         // Unity has no setter for the load type. This is where its getter reads it from in the engine version of the game.
         private const string EngineVersion = "2022.3.62f2";
