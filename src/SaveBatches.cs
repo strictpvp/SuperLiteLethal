@@ -21,6 +21,8 @@ namespace SuperLiteLethal
 
         private static readonly AccessTools.FieldRef<ES3File, Dictionary<string, ES3Data>> valuesOf = AccessTools.FieldRefAccess<ES3File, Dictionary<string, ES3Data>>("cache");
 
+        private static readonly HashSet<string> wholeFile = new HashSet<string> { "FileExists", "DeleteFile", "CopyFile", "RenameFile", "GetTimestamp", "GetKeys", "LoadRawBytes", "LoadRawString", "SaveRaw", "AppendRaw", "CreateBackup", "RestoreBackup", "CacheFile", "StoreCachedFile" };
+
         public static bool Enabled = true;
 
         /// <summary>The files of the running method by path, or null for those that the game has to handle itself.</summary>
@@ -34,6 +36,11 @@ namespace SuperLiteLethal
             // LethalPerformance keeps save files in memory all the time.
             if (AccessTools.DeclaredMethod(typeof(ES3), "LethalPerformance_Save") != null) return;
             harmony.Patch(AccessTools.DeclaredConstructor(typeof(ES3Settings), new[] { typeof(string), typeof(ES3Settings) }), postfix: new HarmonyMethod(typeof(SaveBatches), nameof(AfterSettings)));
+            foreach (MethodInfo method in AccessTools.GetDeclaredMethods(typeof(ES3)))
+            {
+                if (wholeFile.Contains(method.Name) && Array.Exists(method.GetParameters(), parameter => parameter.ParameterType == typeof(ES3Settings)))
+                    harmony.Patch(method, prefix: new HarmonyMethod(typeof(SaveBatches), nameof(BeforeFileAccess)));
+            }
             // These write the current state of the game, so they can run again without this feature if the file could not be written.
             repeatable.Add(Batch(harmony, typeof(GameNetworkManager), "SaveGame"));
             repeatable.Add(Batch(harmony, typeof(IngamePlayerSettings), "SaveSettingsToPrefs"));
@@ -72,24 +79,42 @@ namespace SuperLiteLethal
             bool failed = false;
             foreach (KeyValuePair<string, OpenFile> entry in open)
             {
-                if (entry.Value == null) continue;
-                ES3File.cachedFiles.Remove(entry.Key);
-                if (!HasChanged(entry.Value)) continue;
-                try
-                {
-                    // Writes a new file next to the old one and then swaps them, like the game does for each value.
-                    entry.Value.File.Sync(entry.Value.Settings);
-                }
-                catch (Exception e)
-                {
-                    failed = true;
-                    Plugin.Log.LogError($"FasterSaving is disabled: {e}");
-                }
+                if (entry.Value != null && !Write(entry.Key, entry.Value)) failed = true;
             }
             open.Clear();
             if (!failed) return;
             Enabled = false;
             if (repeatable.Contains(__originalMethod)) __originalMethod.Invoke(__instance, null);
+        }
+
+        private static bool Write(string path, OpenFile file)
+        {
+            ES3File.cachedFiles.Remove(path);
+            if (!HasChanged(file)) return true;
+            try
+            {
+                // Writes a new file next to the old one and then swaps them, like the game does for each value.
+                file.File.Sync(file.Settings);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"FasterSaving is disabled: {e}");
+                return false;
+            }
+        }
+
+        /// <summary>Another mod wants the whole file while the game saves, for example to copy or delete it. It has to see the real one.</summary>
+        private static void BeforeFileAccess(object[] __args)
+        {
+            if (!active) return;
+            foreach (object argument in __args)
+            {
+                if (!(argument is ES3Settings settings) || settings.location != ES3.Location.Cache || !open.TryGetValue(settings.path, out OpenFile file) || file == null) continue;
+                open.Remove(settings.path);
+                if (!Write(settings.path, file)) Enabled = false;
+                settings.location = ES3.Location.File;
+            }
         }
 
         private static bool HasChanged(OpenFile file)
