@@ -63,6 +63,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> compactSounds = Config.Bind("Memory", "CompactSounds", true, "Keep sounds longer than 5 seconds compressed in memory and decode them while they play. Saves several hundred MB and loading time. They sound the same");
             ConfigEntry<bool> compactShaders = Config.Bind("Memory", "CompactShaders", true, "Unpack only the parts of shaders that are being used instead of keeping all of them unpacked. Saves about 200 MB and does not change the picture");
             ConfigEntry<bool> compactReflections = Config.Bind("Memory", "CompactReflections", true, "Start with a small texture for reflections and enlarge it when needed, instead of always reserving about 700 MB of video memory");
+            ConfigEntry<bool> compactShadows = Config.Bind("Memory", "CompactShadows", true, "Start with a small texture for shadows that the game keeps between frames and enlarge it when needed. Saves about 100 MB in dungeons and does not change the picture. Not used together with ReuseShadows, which needs all of it");
             ConfigEntry<bool> compactBuffers = Config.Bind("Memory", "CompactBuffers", true, "Shrink the internal render buffers to the size of the game view. They otherwise stay as large as the window. Saves about 90 MB with a 1920x1080 window and a 1280x720 game view. The picture looks the same");
             ShowFps = Config.Bind("HUD", "ShowFps", true, "Show the FPS in a corner of the screen. Changes apply immediately");
             FpsCorner = Config.Bind("HUD", "FpsCorner", ScreenCorner.TopRight, "Corner in which the FPS is shown");
@@ -115,6 +116,7 @@ namespace SuperLiteLethal
             if (fasterDeduplication.Value) TryPatch("FasterDeduplication", () => FasterDeduplication.Patch(harmony));
             if (compactShaders.Value) TryPatch("CompactShaders", ShaderMemory.Apply);
             if (compactSounds.Value) TryPatch("CompactSounds", () => CompactSounds.Patch(harmony));
+            if (compactShadows.Value && !shadowReuse.Value) TryPatch("CompactShadows", () => CachedShadowSize.Patch(harmony));
             if (compactBuffers.Value) TryPatch("CompactBuffers", () => BufferSize.Patch(harmony));
             if (compactReflections.Value) TryPatch("CompactReflections", () => ReflectionAtlas.Patch(harmony));
             if (fasterLoading.Value)
