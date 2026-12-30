@@ -8,6 +8,7 @@ using UnityEngine;
 namespace SuperLiteLethal
 {
     [BepInPlugin(Guid, "SuperLiteLethal", "0.27.2")]
+    [BepInDependency(FasterDeduplication.SpongeId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "me.strictpvp.superlitelethal";
@@ -56,6 +57,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> unusedPasses = Config.Bind("GPU", "SkipUnusedPasses", true, "Turn off rendering passes that nothing on screen uses (motion vectors, skin buffers). They come back when needed");
 
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "Do more loading work per frame so that the ship and planets load faster. The picture may stutter more while loading");
+            ConfigEntry<bool> fasterDeduplication = Config.Bind("Loading", "FasterDeduplication", true, "Only with LethalSponge: find the same duplicate textures and meshes much faster, and leave the cleanup after each landing to the one at the end of the day");
             ShowFps = Config.Bind("HUD", "ShowFps", true, "Show the FPS in a corner of the screen. Changes apply immediately");
             FpsCorner = Config.Bind("HUD", "FpsCorner", ScreenCorner.TopRight, "Corner in which the FPS is shown");
 
@@ -102,6 +104,7 @@ namespace SuperLiteLethal
                     host.AddComponent<StartupScreen>();
                 });
             }
+            if (fasterDeduplication.Value) TryPatch("FasterDeduplication", () => FasterDeduplication.Patch(harmony));
             if (fasterLoading.Value)
             {
                 TryPatch("FasterLoading", () => FasterLoading.Patch(harmony));
