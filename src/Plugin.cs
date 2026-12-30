@@ -60,8 +60,6 @@ namespace SuperLiteLethal
 
             ConfigEntry<bool> fasterLoading = Config.Bind("Loading", "FasterLoading", true, "Do more loading work per frame so that the ship and planets load faster. The picture may stutter more while loading");
             ConfigEntry<bool> fasterDeduplication = Config.Bind("Loading", "FasterDeduplication", true, "Only with LethalSponge: find the same duplicate textures and meshes much faster, and leave the cleanup after each landing to the one at the end of the day");
-            ConfigEntry<bool> fasterSaving = Config.Bind("Loading", "FasterSaving", true, "Read and write the save file once per save instead of once per value. Not needed with LethalPerformance, which does the same");
-            ConfigEntry<bool> prepareCollisions = Config.Bind("Loading", "PrepareCollisionMeshes", true, "Build the collision shapes of dungeon rooms and objects on all CPU cores while the ship loads, instead of one by one when they first appear");
             ConfigEntry<bool> compactSounds = Config.Bind("Memory", "CompactSounds", true, "Keep sounds longer than 5 seconds compressed in memory and decode them while they play. Saves several hundred MB and loading time. They sound the same");
             ConfigEntry<bool> compactShaders = Config.Bind("Memory", "CompactShaders", true, "Unpack only the parts of shaders that are being used instead of keeping all of them unpacked. Saves about 300 MB and does not change the picture");
             ConfigEntry<bool> compactReflections = Config.Bind("Memory", "CompactReflections", true, "Start with a small texture for reflections and enlarge it when needed, instead of always reserving about 700 MB of video memory");
@@ -114,8 +112,6 @@ namespace SuperLiteLethal
                 });
             }
             if (fasterDeduplication.Value) TryPatch("FasterDeduplication", () => FasterDeduplication.Patch(harmony));
-            if (fasterSaving.Value) TryPatch("FasterSaving", () => SaveBatches.Patch(harmony));
-            if (prepareCollisions.Value) TryPatch("PrepareCollisionMeshes", () => CollisionMeshes.Start());
             if (compactShaders.Value) TryPatch("CompactShaders", ShaderMemory.Apply);
             if (compactSounds.Value) TryPatch("CompactSounds", () => CompactSounds.Patch(harmony));
             if (compactReflections.Value) TryPatch("CompactReflections", () => ReflectionAtlas.Patch(harmony));

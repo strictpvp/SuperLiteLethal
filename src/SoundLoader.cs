@@ -9,28 +9,28 @@ namespace SuperLiteLethal
     /// </summary>
     internal static class SoundLoader
     {
-        // The point in the loading function where rbx is the sound and its file is known, before the load type is read.
-        private const int Site = 0xBDB958;
-        private const int SiteLength = 8;
+        // The start of the function that turns the load type into decoder flags. Every way to load a sound calls it, with the sound in rcx and rdi.
+        private const int Site = 0xBDB7A0;
+        private const int SiteLength = 6;
         private const int FlagOffset = 56;
         private const uint AllocateNow = 0x3000;
         private const uint ExecuteReadWrite = 0x40;
 
-        /// <summary>mov rcx, rbx; mov [rsp+60h], rsi; and the call after them.</summary>
-        private static readonly byte[] expected = { 0x48, 0x8B, 0xCB, 0x48, 0x89, 0x74, 0x24, 0x60, 0xE8, 0x2B, 0xFE, 0xFF, 0xFF };
+        /// <summary>mov ecx, [rcx+98h]; lea eax, [rcx-4]; test eax, 0FFFFFFFAh.</summary>
+        private static readonly byte[] expected = { 0x8B, 0x89, 0x98, 0x00, 0x00, 0x00, 0x8D, 0x41, 0xFC, 0xA9, 0xFA, 0xFF, 0xFF, 0xFF };
 
         private static readonly byte[] code =
         {
             0x80, 0x3D, 0x31, 0x00, 0x00, 0x00, 0x00, // cmp byte [enabled], 0
             0x74, 0x1F, // je original
-            0x83, 0x7B, 0x4C, 0x00, // cmp dword [rbx+4Ch], 0 (load type: decompress on load)
+            0x83, 0x7F, 0x4C, 0x00, // cmp dword [rdi+4Ch], 0 (load type: decompress on load)
             0x75, 0x19, // jne original
-            0x83, 0xBB, 0x98, 0x00, 0x00, 0x00, 0x01, // cmp dword [rbx+98h], 1 (format: Vorbis)
+            0x83, 0xBF, 0x98, 0x00, 0x00, 0x00, 0x01, // cmp dword [rdi+98h], 1 (format: Vorbis)
             0x75, 0x10, // jne original
-            0x81, 0x7B, 0x48, 0x00, 0x00, 0xA0, 0x40, // cmp dword [rbx+48h], 5.0f (length)
+            0x81, 0x7F, 0x48, 0x00, 0x00, 0xA0, 0x40, // cmp dword [rdi+48h], 5.0f (length)
             0x7C, 0x07, // jl original
-            0xC7, 0x43, 0x4C, 0x01, 0x00, 0x00, 0x00, // mov dword [rbx+4Ch], 1 (compressed in memory)
-            0x48, 0x8B, 0xCB, 0x48, 0x89, 0x74, 0x24, 0x60, // original
+            0xC7, 0x47, 0x4C, 0x01, 0x00, 0x00, 0x00, // mov dword [rdi+4Ch], 1 (compressed in memory)
+            0x8B, 0x89, 0x98, 0x00, 0x00, 0x00, // original
             0xE9, 0x00, 0x00, 0x00, 0x00 // jmp back
         };
 
@@ -59,13 +59,13 @@ namespace SuperLiteLethal
             if (memory == IntPtr.Zero) return false;
             Marshal.Copy(code, 0, memory, code.Length);
             Marshal.WriteInt32(memory, code.Length - 4, Distance(memory + code.Length, site + SiteLength));
-            var jump = new byte[] { 0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90 };
+            var jump = new byte[] { 0xE9, 0, 0, 0, 0, 0x90, expected[6], expected[7] };
             BitConverter.GetBytes(Distance(site + 5, memory)).CopyTo(jump, 1);
-            if (!VirtualProtect(site, (UIntPtr)SiteLength, ExecuteReadWrite, out uint protection)) return false;
-            // The site is aligned, so this replaces both instructions at once even if another thread is loading.
+            if (!VirtualProtect(site, (UIntPtr)8, ExecuteReadWrite, out uint protection)) return false;
+            // The site is aligned, so this replaces the instruction at once even if another thread is loading.
             Marshal.WriteInt64(site, BitConverter.ToInt64(jump, 0));
-            VirtualProtect(site, (UIntPtr)SiteLength, protection, out _);
-            FlushInstructionCache(GetCurrentProcess(), site, (UIntPtr)SiteLength);
+            VirtualProtect(site, (UIntPtr)8, protection, out _);
+            FlushInstructionCache(GetCurrentProcess(), site, (UIntPtr)8);
             block = memory;
             Active = true;
             return true;

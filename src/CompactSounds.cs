@@ -68,7 +68,7 @@ namespace SuperLiteLethal
                 freed += (double)clip.samples * clip.channels * sizeof(short);
             }
             playing.Clear();
-            if (count > 0) Plugin.Log.LogInfo($"{count} long sounds are kept compressed instead of {freed / 1048576:F0} MB of samples ({time.ElapsedMilliseconds} ms)");
+            if (freed > 0) Plugin.Log.LogInfo($"{count} long sounds are kept compressed instead of {freed / 1048576:F0} MB of samples ({time.ElapsedMilliseconds} ms)");
         }
 
         private static bool SetLoadType(AudioClip clip, AudioClipLoadType type)
