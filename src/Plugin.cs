@@ -45,6 +45,8 @@ namespace SuperLiteLethal
             ConfigEntry<bool> invisibleGlass = Config.Bind("GPU", "SkipInvisibleGlass", true, "Do not draw the condensation on the helmet glass while it is fully transparent. It still appears in rain and steam");
             ConfigEntry<bool> coveredPanels = Config.Bind("GPU", "SkipCoveredPanels", true, "Do not draw the full screen HUD panels that are completely hidden behind the game view");
             ConfigEntry<bool> depthMips = Config.Bind("GPU", "SkipUnusedDepthMips", true, "Do not make smaller copies of the depth buffer when no effect reads them");
+            ConfigEntry<bool> hiddenHelmetCamera = Config.Bind("GPU", "SkipHiddenHelmetCamera", true, "Do not draw the helmet camera of the ship's radar while its picture is hidden, which is the case when the radar follows you");
+            ConfigEntry<bool> spreadMonitors = Config.Bind("GPU", "SpreadMonitorCameras", true, "Draw the pictures of the ship's monitors in different frames instead of all in the same one. Their frame rate stays the same");
             ConfigEntry<bool> stencilClear = Config.Bind("GPU", "SkipUnusedStencilClear", true, "Do not clear the stencil buffer for transparent objects when no effect reads it. Works together with SkipEmptyPasses");
             ConfigEntry<bool> blackLights = Config.Bind("GPU", "SkipBlackLights", true, "Do not compute lamps whose brightness is exactly 0 or draw their shadows");
             ConfigEntry<bool> depthCopy = Config.Bind("GPU", "SkipUnusedDepthCopy", true, "Do not copy the depth buffer into textures of which only the color is shown. Turn off if another mod needs that depth");
@@ -79,6 +81,8 @@ namespace SuperLiteLethal
             if (depthMips.Value) TryPatch("SkipUnusedDepthMips", () => DepthMips.Patch(harmony));
             if (blackLights.Value) TryPatch("SkipBlackLights", () => BlackLights.Patch(harmony));
             if (stencilClear.Value) TryPatch("SkipUnusedStencilClear", () => StencilClear.Patch(harmony));
+            if (hiddenHelmetCamera.Value) TryPatch("SkipHiddenHelmetCamera", () => MonitorCameras.PatchHidden(harmony));
+            if (spreadMonitors.Value) TryPatch("SpreadMonitorCameras", () => MonitorCameras.PatchSpread(harmony));
             if (depthCopy.Value) TryPatch("SkipUnusedDepthCopy", () => DepthCopy.Patch(harmony));
             if (directHud.Value) TryPatch("DrawHudDirectly", () => DirectHud.Patch(harmony));
             if (neutralColors.Value) TryPatch("SkipNeutralColors", () => NeutralColors.Patch(harmony));
