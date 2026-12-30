@@ -42,22 +42,26 @@ jobs:
           path: out/SuperLiteLethal-*.dll
           if-no-files-found: error
 
-  prerelease:
+  release:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
-    concurrency: prerelease
+    concurrency: release
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.build.outputs.version }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: SuperLiteLethal-${{ needs.build.outputs.version }}
-      - name: Replace the latest pre-release
+      - name: Publish a release if the version is new
         run: |
-          if gh release view latest > /dev/null 2>&1; then gh release delete latest --cleanup-tag --yes; fi
-          gh release create latest SuperLiteLethal-*.dll --prerelease --target "$GITHUB_SHA" --title "SuperLiteLethal $VERSION (latest)" --notes "Automatic build of $GITHUB_SHA"
+          if gh release view "v$VERSION" > /dev/null 2>&1; then echo "v$VERSION is already released"; exit 0; fi
+          previous=$(git describe --tags --abbrev=0 --match "v*" 2> /dev/null || true)
+          git log --no-merges --format="- %s" ${previous:+"$previous..HEAD"} > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" SuperLiteLethal-*.dll --target "$GITHUB_SHA" --title "SuperLiteLethal $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
