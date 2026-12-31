@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.3")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.4")]
     [BepInDependency(FasterDeduplication.SpongeId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -31,7 +31,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> idleObjects = Config.Bind("CPU", "IdleWorldObjects", true, "Reduce repeated work of silent audio sources, open doors and the scan UI");
             ConfigEntry<bool> cacheSearches = Config.Bind("CPU", "CacheSceneSearches", true, "Let code that searches the whole scene for objects reuse its previous result");
             ConfigEntry<bool> repeatedWork = Config.Bind("CPU", "FixRepeatedWork", true, "Stop the map screen path, entrance searches and foliage material copies from being repeated every frame");
-            ConfigEntry<bool> redundantUpdates = Config.Bind("CPU", "SkipRedundantUpdates", true, "Do not recompute resting ship furniture, cursor tips and faded screen effects every frame");
+            ConfigEntry<bool> redundantUpdates = Config.Bind("CPU", "SkipRedundantUpdates", true, "Do not recompute resting ship furniture, cursor tips, numeric labels, HUD opacity and faded screen effects every frame");
             ConfigEntry<bool> nodeSorting = Config.Bind("CPU", "FasterNodeSorting", true, "Read each node position once when enemies sort path nodes. Mostly helps the host");
             ConfigEntry<bool> moldSearch = Config.Bind("CPU", "FasterVainShrouds", true, "Compare each vain shroud only with those near it when a moon with vain shrouds loads");
             ConfigEntry<bool> tileSearch = Config.Bind("CPU", "FasterRoomSearch", true, "Skip room searches outside the dungeon and track visited rooms when moving between them");
@@ -83,6 +83,8 @@ namespace SuperLiteLethal
             if (repeatedWork.Value) TryPatch("FixRepeatedWork", () => RepeatedWork.Patch(harmony));
             if (restingItems.Value) TryPatch("RestingItems", () => RestingItems.Patch(harmony));
             if (redundantUpdates.Value) TryPatch("SkipRedundantUpdates", () => RedundantUpdates.Patch(harmony));
+            if (redundantUpdates.Value) TryPatch("DisplayNumbers", () => DisplayNumbers.Patch(harmony));
+            if (redundantUpdates.Value) TryPatch("HudFades", () => HudFades.Patch(harmony));
             if (nodeSorting.Value) TryPatch("FasterNodeSorting", () => NodeSorting.Patch(harmony));
             if (moldSearch.Value) TryPatch("FasterVainShrouds", () => MoldSearch.Patch(harmony));
             if (tileSearch.Value) TryPatch("FasterRoomSearch", () => TileSearch.Patch(harmony));
