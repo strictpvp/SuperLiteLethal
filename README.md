@@ -9,15 +9,15 @@ Run the game once, then change settings in `BepInEx/config/me.strictpvp.superlit
 
 ## Performance
 
-Version 0.28.1 with default settings against the same game without the mod. Lower is better.
+Version 0.29.1 with default settings against the same game without the mod. Lower is better.
 
 ### Frame cost
 
 | Scene | Without mod | With mod | Change | Speed |
 |---|---:|---:|---:|---:|
-| Ship | 745.8 ms | 380.8 ms | -49% | 1.96x |
-| Dense forest (Vow) | 1356.5 ms | 975.5 ms | -28% | 1.39x |
-| Dungeon | 820.7 ms | 523.0 ms | -36% | 1.57x |
+| Ship | 668.0 ms | 375.1 ms | -44% | 1.78x |
+| Dense forest (Vow) | 1119.2 ms | 876.8 ms | -22% | 1.28x |
+| Dungeon | 751.8 ms | 499.1 ms | -34% | 1.51x |
 
 **The test machine has no graphics card**, so the CPU also does all the work of the GPU. That is why these times are so long. Compare the two columns, not the milliseconds. Gains on a real graphics card will differ.
 
@@ -27,23 +27,23 @@ Without the time spent waiting for the picture. The game view was reduced to 160
 
 | Work | Ship | Forest | Dungeon |
 |---|---:|---:|---:|
-| Rendering | 14.43 → 6.61 ms | 10.45 → 7.21 ms | 9.54 → 7.50 ms |
-| Physics | 1.39 → 0.83 ms | 2.80 → 1.87 ms | 2.44 → 1.88 ms |
-| Scripts | 1.42 → 1.25 ms | 4.03 → 3.16 ms | 2.42 → 3.17 ms |
-| Animation | 2.08 → 0.86 ms | 2.88 → 1.14 ms | 2.40 → 1.13 ms |
-| UI layout | 0.35 → 0.38 ms | 0.40 → 0.54 ms | 0.33 → 0.39 ms |
-| Everything else | 2.35 → 1.96 ms | 5.89 → 5.39 ms | 4.20 → 3.79 ms |
-| **Total** | **22.03 → 11.89 ms** | **26.43 → 19.30 ms** | **21.33 → 17.86 ms** |
-| **Change** | **-46%** | **-27%** | **-16%** |
+| Rendering | 13.41 → 6.72 ms | 9.52 → 7.74 ms | 9.64 → 7.21 ms |
+| Physics | 1.15 → 0.81 ms | 2.05 → 1.68 ms | 2.25 → 1.79 ms |
+| Scripts | 1.25 → 1.25 ms | 3.40 → 2.87 ms | 2.83 → 2.44 ms |
+| Animation | 1.73 → 0.86 ms | 2.62 → 1.17 ms | 2.46 → 1.10 ms |
+| UI layout | 0.34 → 0.38 ms | 0.38 → 0.54 ms | 0.36 → 0.34 ms |
+| Everything else | 2.50 → 2.13 ms | 6.54 → 6.15 ms | 4.05 → 3.47 ms |
+| **Total** | **20.38 → 12.14 ms** | **24.50 → 20.15 ms** | **21.59 → 16.36 ms** |
+| **Change** | **-40%** | **-18%** | **-24%** |
 
 ### Memory
 
-Measured once each, after landing on Vow.
+During the same runs on Vow. The first row is the highest value of a run through all three scenes, with one run without the mod and two with it. The second row was read after landing.
 
 | | Without mod | With mod | Change |
 |---|---:|---:|---:|
-| Whole game process | 4.67 GB | 3.50 GB | -25% |
-| Allocated by Unity | 1127 MB | 694 MB | -38% |
+| Whole game process | 4.97 GB | 3.85 GB | -23% |
+| Allocated by Unity | 1128 MB | 643 MB | -43% |
 
 Without a graphics card, textures and other graphics data are part of the first row.
 
@@ -61,7 +61,7 @@ Without a graphics card, textures and other graphics data are part of the first 
 
 - Both versions used the same moon, map seed, time of day and camera position, with one physics step per frame.
 - The game ran twice with the mod and twice without it, in turns. The tables show the average of the two runs, each of which is a median over 30 frames (frame cost) or 150 frames (CPU cost).
-- The two runs differed by up to 21% in frame cost and 35% in CPU cost, so small differences mean little. Script time in the dungeon differed the most.
+- The two runs differed by up to 10% in frame cost and 8% in CPU cost, so small differences mean little.
 
 ## Building
 
