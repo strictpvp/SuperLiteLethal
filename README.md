@@ -30,15 +30,15 @@ These options are on by default under `[CPU]`. Restart after changing them.
 
 ## Performance
 
-Version 0.29.1 with default settings against the same game without the mod. Lower is better.
+Version 0.30.6 with default settings against the same game without the mod. Lower is better.
 
 ### Frame cost
 
 | Scene | Without mod | With mod | Change | Speed |
 |---|---:|---:|---:|---:|
-| Ship | 668.0 ms | 375.1 ms | -44% | 1.78x |
-| Dense forest (Vow) | 1119.2 ms | 876.8 ms | -22% | 1.28x |
-| Dungeon | 751.8 ms | 499.1 ms | -34% | 1.51x |
+| Ship | 667.2 ms | 394.4 ms | -41% | 1.69x |
+| Dense forest (Vow) | 1119.7 ms | 936.3 ms | -16% | 1.20x |
+| Dungeon | 781.5 ms | 524.6 ms | -33% | 1.49x |
 
 **The test machine has no graphics card**, so the CPU also does all the work of the GPU. That is why these times are so long. Compare the two columns, not the milliseconds. Gains on a real graphics card will differ.
 
@@ -48,23 +48,23 @@ Without the time spent waiting for the picture. The game view was reduced to 160
 
 | Work | Ship | Forest | Dungeon |
 |---|---:|---:|---:|
-| Rendering | 13.41 → 6.72 ms | 9.52 → 7.74 ms | 9.64 → 7.21 ms |
-| Physics | 1.15 → 0.81 ms | 2.05 → 1.68 ms | 2.25 → 1.79 ms |
-| Scripts | 1.25 → 1.25 ms | 3.40 → 2.87 ms | 2.83 → 2.44 ms |
-| Animation | 1.73 → 0.86 ms | 2.62 → 1.17 ms | 2.46 → 1.10 ms |
-| UI layout | 0.34 → 0.38 ms | 0.38 → 0.54 ms | 0.36 → 0.34 ms |
-| Everything else | 2.50 → 2.13 ms | 6.54 → 6.15 ms | 4.05 → 3.47 ms |
-| **Total** | **20.38 → 12.14 ms** | **24.50 → 20.15 ms** | **21.59 → 16.36 ms** |
-| **Change** | **-40%** | **-18%** | **-24%** |
+| Rendering | 13.02 → 6.13 ms | 9.25 → 7.92 ms | 9.81 → 7.44 ms |
+| Physics | 1.23 → 0.83 ms | 2.16 → 1.85 ms | 2.31 → 1.85 ms |
+| Scripts | 1.24 → 1.25 ms | 3.61 → 3.22 ms | 2.68 → 2.37 ms |
+| Animation | 1.77 → 0.87 ms | 2.66 → 1.19 ms | 2.53 → 1.14 ms |
+| UI layout | 0.34 → 0.38 ms | 0.38 → 0.54 ms | 0.35 → 0.36 ms |
+| Everything else | 2.32 → 2.14 ms | 6.71 → 6.88 ms | 4.19 → 3.79 ms |
+| **Total** | **19.92 → 11.61 ms** | **24.77 → 21.59 ms** | **21.87 → 16.95 ms** |
+| **Change** | **-42%** | **-13%** | **-23%** |
 
 ### Memory
 
-During the same runs on Vow. The first row is the highest value of a run through all three scenes, with one run without the mod and two with it. The second row was read after landing.
+During the same runs on Vow. The first row is the highest value of a run through all three scenes, averaged over two runs of each. The second row was read after landing.
 
 | | Without mod | With mod | Change |
 |---|---:|---:|---:|
-| Whole game process | 4.97 GB | 3.85 GB | -23% |
-| Allocated by Unity | 1128 MB | 643 MB | -43% |
+| Whole game process | 5.03 GB | 3.86 GB | -23% |
+| Allocated by Unity | 1127 MB | 643 MB | -43% |
 
 Without a graphics card, textures and other graphics data are part of the first row.
 
@@ -81,8 +81,8 @@ Without a graphics card, textures and other graphics data are part of the first 
 ### Method
 
 - Both versions used the same moon, map seed, time of day and camera position, with one physics step per frame.
-- The game ran twice with the mod and twice without it, in turns. The tables show the average of the two runs, each of which is a median over 30 frames (frame cost) or 150 frames (CPU cost).
-- The two runs differed by up to 10% in frame cost and 8% in CPU cost, so small differences mean little.
+- The game ran three times with the mod and four times without it, in turns. The tables show the average of the runs, each of which is a median over 30 frames (frame cost) or 150 frames (CPU cost).
+- Runs of the same version differed by up to 15% in frame cost and 26% in CPU cost, so small differences mean little.
 
 ## Building
 
