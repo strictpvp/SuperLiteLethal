@@ -34,6 +34,7 @@ namespace SuperLiteLethal
 
         private static Camera camera;
         private static bool usable;
+        private static bool prepared;
         private static bool failed;
 
         public static void Patch(Harmony harmony)
@@ -48,12 +49,19 @@ namespace SuperLiteLethal
             hidden.Clear();
             camera = hdCamera.camera;
             usable = Enabled && !failed && camera.cameraType == CameraType.Game;
-            if (!usable) return;
+            prepared = false;
+        }
+
+        // Most cameras without dynamic local shadows never need these planes.
+        private static void PrepareView()
+        {
+            prepared = true;
             Matrix4x4 projection = camera.projectionMatrix;
             usable = projection.m32 == -1f;
             if (!usable) return;
-            GeometryUtility.CalculateFrustumPlanes(projection * camera.worldToCameraMatrix, view);
-            FillCorners(projection, camera.worldToCameraMatrix, camera.farClipPlane, viewCorners);
+            Matrix4x4 worldToCamera = camera.worldToCameraMatrix;
+            GeometryUtility.CalculateFrustumPlanes(projection * worldToCamera, view);
+            FillCorners(projection, worldToCamera, camera.farClipPlane, viewCorners);
         }
 
         private static void AfterRequest(HDAdditionalLightData __instance, HDCamera hdCamera, HDLightType lightType, HDShadowRequest shadowRequest)
@@ -63,15 +71,22 @@ namespace SuperLiteLethal
             if (lightType != HDLightType.Point && (lightType != HDLightType.Spot || __instance.spotLightShape == SpotLightShape.Box)) return;
             try
             {
+                if (!prepared) PrepareView();
+                if (!usable) return;
                 float range = __instance.legacyLight.range;
                 // HDRP stores the shadow view relative to the camera, but its culling planes in world space.
                 Matrix4x4 worldToShadow = shadowRequest.view * Matrix4x4.Translate(-hdCamera.mainViewConstants.worldSpaceCameraPos);
-                GeometryUtility.CalculateFrustumPlanes(shadowRequest.projection * worldToShadow, shadow);
                 FillCorners(shadowRequest.projection, worldToShadow, range + __instance.shadowNearPlane, shadowCorners);
                 // Shadow texels grow with the distance from the light, so take the margin from their size at the end of the light's range.
                 float farTexel = shadowRequest.worldTexelSize * range;
                 float margin = BaseMargin + farTexel * (FilterTexels + Mathf.Abs(shadowRequest.normalBias));
-                if (Separated(view, shadowCorners, margin) || Separated(shadow, viewCorners, margin))
+                if (Separated(view, shadowCorners, margin))
+                {
+                    hidden.Add(shadowRequest);
+                    return;
+                }
+                GeometryUtility.CalculateFrustumPlanes(shadowRequest.projection * worldToShadow, shadow);
+                if (Separated(shadow, viewCorners, margin))
                 {
                     hidden.Add(shadowRequest);
                     return;

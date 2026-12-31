@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -31,6 +32,13 @@ namespace SuperLiteLethal
 
         private static readonly List<RendererList> queries = new List<RendererList>(2);
         private static readonly HashSet<string> reported = new HashSet<string>();
+        // A failed test only postpones an optimization. Never reuse a positive result.
+        private sealed class Probe
+        {
+            public int RetryFrame;
+        }
+
+        private static readonly ConditionalWeakTable<Camera, Probe> probes = new ConditionalWeakTable<Camera, Probe>();
         private static bool failed;
         public static bool Enabled = true;
 
@@ -72,7 +80,9 @@ namespace SuperLiteLethal
             HDCamera camera = request.hdCamera;
             FrameSettings settings = camera.frameSettings;
             if (camera.camera.cameraType != CameraType.Game || !settings.IsEnabled(FrameSettingsField.OpaqueObjects) || settings.IsEnabled(FrameSettingsField.RayTracing)) return;
-            if (StackedCameras.Contains(camera)) return;
+            Probe probe = probes.GetOrCreateValue(camera.camera);
+            int frame = Time.frameCount;
+            if (frame < probe.RetryFrame || StackedCameras.Contains(camera)) return;
             // Passes added by other mods may read the depth or the normals.
             if (settings.IsEnabled(FrameSettingsField.CustomPass) && CustomPassVolume.m_OverlappingPassVolumes.Count > 0) return;
 
@@ -83,7 +93,11 @@ namespace SuperLiteLethal
             queries.Add(opaque);
             queries.Add(lit);
             context.PrepareRendererListsAsync(queries);
-            if (context.QueryRendererListStatus(opaque) != RendererListStatus.kRendererListEmpty) return;
+            if (context.QueryRendererListStatus(opaque) != RendererListStatus.kRendererListEmpty)
+            {
+                probe.RetryFrame = frame + 30;
+                return;
+            }
 
             foreach (FrameSettingsField field in opaqueOnlyFields) settings.SetEnabled(field, false);
             bool unlit = context.QueryRendererListStatus(lit) == RendererListStatus.kRendererListEmpty;

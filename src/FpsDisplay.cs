@@ -24,6 +24,9 @@ namespace SuperLiteLethal
         private bool usesHudFont;
         private float elapsed;
         private int frames;
+        private int previousFps = -1;
+        private int previousHeight;
+        private ScreenCorner previousCorner;
 
         private void Update()
         {
@@ -46,13 +49,18 @@ namespace SuperLiteLethal
             UseHudFont();
             Place();
             // SetText with a number does not allocate a new string.
-            label.SetText("{0} FPS", Mathf.RoundToInt(frames / elapsed));
+            int fps = Mathf.RoundToInt(frames / elapsed);
+            if (fps != previousFps) label.SetText("{0} FPS", fps);
+            previousFps = fps;
             elapsed = 0f;
             frames = 0;
         }
 
         private void Create()
         {
+            previousFps = -1;
+            previousHeight = -1;
+            usesHudFont = false;
             canvasObject = new GameObject("SuperLiteLethal FPS");
             canvasObject.transform.SetParent(transform, false);
             Canvas canvas = canvasObject.AddComponent<Canvas>();
@@ -79,6 +87,10 @@ namespace SuperLiteLethal
         private void Place()
         {
             ScreenCorner corner = Plugin.FpsCorner.Value;
+            int height = Screen.height;
+            if (corner == previousCorner && height == previousHeight) return;
+            previousHeight = height;
+            previousCorner = corner;
             bool right = corner == ScreenCorner.TopRight || corner == ScreenCorner.BottomRight;
             bool top = corner == ScreenCorner.TopLeft || corner == ScreenCorner.TopRight;
             var anchor = new Vector2(right ? 1f : 0f, top ? 1f : 0f);
@@ -87,7 +99,7 @@ namespace SuperLiteLethal
             rect.anchorMax = anchor;
             rect.pivot = anchor;
             rect.anchoredPosition = new Vector2(right ? -Margin : Margin, top ? -Margin : Margin);
-            label.fontSize = Mathf.Max(14f, Screen.height / 45f);
+            label.fontSize = Mathf.Max(14f, height / 45f);
             if (top) label.alignment = right ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
             else label.alignment = right ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.BottomLeft;
         }

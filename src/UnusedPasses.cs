@@ -154,8 +154,9 @@ namespace SuperLiteLethal
         private static bool UsesScattering(Material material)
         {
             // Materials that HDRP uses for its own screen passes give the same stencil property another meaning.
-            if (material.shader == null || material.shader.name.StartsWith("Hidden/", StringComparison.Ordinal)) return false;
-            return HasScatteringStencil(material, StencilRef) || HasScatteringStencil(material, StencilRefGBuffer) || material.IsKeywordEnabled(ScatteringKeyword);
+            if (!HasScatteringStencil(material, StencilRef) && !HasScatteringStencil(material, StencilRefGBuffer) && !material.IsKeywordEnabled(ScatteringKeyword)) return false;
+            Shader shader = material.shader;
+            return shader != null && !shader.name.StartsWith("Hidden/", StringComparison.Ordinal);
         }
 
         private static bool HasScatteringStencil(Material material, int property)
