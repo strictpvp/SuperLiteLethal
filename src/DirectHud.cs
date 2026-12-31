@@ -114,7 +114,8 @@ namespace SuperLiteLethal
             if (!IsOnlyScreenCamera(camera)) return "several cameras";
             if (hdCamera.volumeAnchor == null) return "volume anchor";
 
-            VolumeManager.instance.Update(hdCamera.volumeStack, hdCamera.volumeAnchor, hdCamera.volumeLayerMask);
+            // Volumes only matter for the color effects here.
+            if (hdCamera.frameSettings.IsEnabled(FrameSettingsField.Postprocess)) VolumeManager.instance.Update(hdCamera.volumeStack, hdCamera.volumeAnchor, hdCamera.volumeLayerMask);
             if (HasEffects(hdCamera.volumeStack, hdCamera.frameSettings)) return "effects";
             if (hdCamera.frameSettings.IsEnabled(FrameSettingsField.CustomPass))
             {
