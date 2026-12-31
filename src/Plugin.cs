@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.6")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.7")]
     [BepInDependency(FasterDeduplication.SpongeId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -45,6 +45,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> emptyPasses = Config.Bind("GPU", "SkipEmptyPasses", true, "Skip creating and reading the buffers for decals, shadow masks and low resolution transparency when nothing uses them");
             ConfigEntry<bool> flatCameras = Config.Bind("GPU", "SimplifyFlatCameras", true, "Let cameras without 3D objects, such as the HUD and the map, skip the 3D rendering passes. Turn off if the HUD looks wrong");
             ConfigEntry<bool> shadowCulling = Config.Bind("GPU", "SkipOffscreenShadows", true, "Do not draw shadows that cannot reach anything on screen. Visible shadows stay the same");
+            ConfigEntry<bool> dungeonClouds = Config.Bind("GPU", "SkipCloudsInDungeon", true, "Do not compute the storm clouds while you are in the dungeon, where the sky is not visible");
             ConfigEntry<bool> sunShadows = Config.Bind("GPU", "SkipOffscreenSunShadows", true, "Do not draw trees, grass and buildings into the sun's shadows where their shadow cannot reach the screen. Visible shadows stay the same");
             ConfigEntry<bool> colorMips = Config.Bind("GPU", "SkipUnusedColorMips", true, "Do not make blurred smaller copies of the picture when no effect reads them. Turn off if an effect of another mod looks wrong");
             ConfigEntry<bool> constantExposure = Config.Bind("GPU", "SkipConstantExposure", true, "Do not measure the brightness of the picture while the game's limits leave only one possible result");
@@ -94,6 +95,7 @@ namespace SuperLiteLethal
             if (emptyPasses.Value) TryPatch("SkipEmptyPasses", () => EmptyPasses.Patch(harmony));
             if (flatCameras.Value) TryPatch("SimplifyFlatCameras", () => FlatCameras.Patch(harmony));
             if (shadowCulling.Value) TryPatch("SkipOffscreenShadows", () => ShadowCulling.Patch(harmony));
+            if (dungeonClouds.Value) TryPatch("SkipCloudsInDungeon", () => DungeonClouds.Patch(harmony));
             if (sunShadows.Value) TryPatch("SkipOffscreenSunShadows", () => SunShadows.Patch(harmony));
             if (colorMips.Value) TryPatch("SkipUnusedColorMips", () => ColorMips.Patch(harmony));
             if (constantExposure.Value) TryPatch("SkipConstantExposure", () => ConstantExposure.Patch(harmony));
