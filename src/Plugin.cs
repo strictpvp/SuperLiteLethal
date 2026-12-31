@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.2")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.3")]
     [BepInDependency(FasterDeduplication.SpongeId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -25,6 +25,9 @@ namespace SuperLiteLethal
             ConfigEntry<bool> stripLogs = Config.Bind("CPU", "StripDebugLogs", true, "Remove debug logs from code that runs often, including the string building");
             ConfigEntry<bool> hideLogs = Config.Bind("CPU", "HideDebugLogs", true, "Do not write the remaining debug logs. Warnings and errors are kept");
             ConfigEntry<bool> restingItems = Config.Bind("CPU", "RestingItems", true, "Reduce the per-frame work of items lying on the floor");
+            ConfigEntry<bool> sightOrigin = Config.Bind("CPU", "ReuseSightOrigin", true, "Read the enemy eye position once within each player sight search");
+            ConfigEntry<bool> occlusionQueries = Config.Bind("CPU", "BooleanOcclusionQueries", true, "Skip detailed hit data for audio and enemy sight checks that only test for obstruction");
+            ConfigEntry<bool> audioFilters = Config.Bind("CPU", "SkipUnchangedAudioFilters", true, "Avoid writing unchanged reverb and low-pass filter values");
             ConfigEntry<bool> idleObjects = Config.Bind("CPU", "IdleWorldObjects", true, "Reduce repeated work of silent audio sources, open doors and the scan UI");
             ConfigEntry<bool> cacheSearches = Config.Bind("CPU", "CacheSceneSearches", true, "Let code that searches the whole scene for objects reuse its previous result");
             ConfigEntry<bool> repeatedWork = Config.Bind("CPU", "FixRepeatedWork", true, "Stop the map screen path, entrance searches and foliage material copies from being repeated every frame");
@@ -83,6 +86,9 @@ namespace SuperLiteLethal
             if (nodeSorting.Value) TryPatch("FasterNodeSorting", () => NodeSorting.Patch(harmony));
             if (moldSearch.Value) TryPatch("FasterVainShrouds", () => MoldSearch.Patch(harmony));
             if (tileSearch.Value) TryPatch("FasterRoomSearch", () => TileSearch.Patch(harmony));
+            if (sightOrigin.Value) TryPatch("ReuseSightOrigin", () => SightOrigin.Patch(harmony));
+            if (occlusionQueries.Value) TryPatch("BooleanOcclusionQueries", () => OcclusionQueries.Patch(harmony));
+            if (audioFilters.Value) TryPatch("SkipUnchangedAudioFilters", () => AudioFilters.Patch(harmony));
             if (idleObjects.Value) TryPatch("IdleWorldObjects", () => IdleWorldObjects.Patch(harmony));
             if (RenderQualityPatch.Mode != RenderQuality.Original) TryPatch("RenderQuality", () => RenderQualityPatch.Patch(harmony));
             if (emptyPasses.Value) TryPatch("SkipEmptyPasses", () => EmptyPasses.Patch(harmony));
