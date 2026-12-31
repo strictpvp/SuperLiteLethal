@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.1")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.2")]
     [BepInDependency(FasterDeduplication.SpongeId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -31,7 +31,7 @@ namespace SuperLiteLethal
             ConfigEntry<bool> redundantUpdates = Config.Bind("CPU", "SkipRedundantUpdates", true, "Do not recompute resting ship furniture, cursor tips and faded screen effects every frame");
             ConfigEntry<bool> nodeSorting = Config.Bind("CPU", "FasterNodeSorting", true, "Read each node position once when enemies sort path nodes. Mostly helps the host");
             ConfigEntry<bool> moldSearch = Config.Bind("CPU", "FasterVainShrouds", true, "Compare each vain shroud only with those near it when a moon with vain shrouds loads");
-            ConfigEntry<bool> tileSearch = Config.Bind("CPU", "FasterRoomSearch", true, "Do not search all rooms of the building for the player while the player is outside");
+            ConfigEntry<bool> tileSearch = Config.Bind("CPU", "FasterRoomSearch", true, "Skip room searches outside the dungeon and track visited rooms when moving between them");
             ConfigEntry<bool> finishedAnimations = Config.Bind("CPU", "SleepFinishedAnimations", true, "Stop computing animations of lamps, doors, vents and HUD messages that have already ended. They wake up as soon as the game uses them");
             ConfigEntry<bool> layoutSorting = Config.Bind("CPU", "FasterLayoutSorting", true, "Reuse the depth of UI elements within each Unity layout sort");
             ConfigEntry<bool> parameterIds = Config.Bind("CPU", "CacheParameterIds", true, "Resolve constant animator and shader parameter names once for frequent updates");

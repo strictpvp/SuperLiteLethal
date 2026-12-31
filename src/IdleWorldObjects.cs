@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -48,16 +49,39 @@ namespace SuperLiteLethal
             return texts;
         }
 
-        public static IEnumerable<CodeInstruction> CacheScanTexts(IEnumerable<CodeInstruction> instructions)
+        // All visible nodes interpolate against the same screen rectangle in this invocation.
+        public static void ReadCorners(RectTransform screen, Vector3[] corners, ref RectTransform previous, ref Vector3[] buffer)
+        {
+            if (ReferenceEquals(previous, screen) && ReferenceEquals(buffer, corners) && corners != null) return;
+            screen.GetWorldCorners(corners);
+            previous = screen;
+            buffer = corners;
+        }
+
+        public static IEnumerable<CodeInstruction> CacheScanTexts(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
         {
             MethodInfo replacement = AccessTools.DeclaredMethod(typeof(IdleWorldObjects), nameof(GetScanTexts));
-            return CallReplacer.Replace(instructions, method =>
+            var code = CallReplacer.Replace(instructions, method =>
                 method.DeclaringType == typeof(GameObject)
                 && method.Name == nameof(GameObject.GetComponentsInChildren)
                 && method.ReturnType == typeof(TextMeshProUGUI[])
                 && method.GetParameters().Length == 0
                     ? replacement
                     : null);
+            MethodInfo read = AccessTools.DeclaredMethod(typeof(RectTransform), nameof(RectTransform.GetWorldCorners));
+            MethodInfo cached = AccessTools.DeclaredMethod(typeof(IdleWorldObjects), nameof(ReadCorners));
+            LocalBuilder previous = generator.DeclareLocal(typeof(RectTransform));
+            LocalBuilder buffer = generator.DeclareLocal(typeof(Vector3[]));
+            foreach (CodeInstruction op in code)
+            {
+                if (op.Calls(read) && op.labels.Count == 0 && op.blocks.Count == 0)
+                {
+                    yield return new CodeInstruction(OpCodes.Ldloca, previous);
+                    yield return new CodeInstruction(OpCodes.Ldloca, buffer);
+                    yield return new CodeInstruction(OpCodes.Call, cached);
+                }
+                else yield return op;
+            }
         }
     }
 }
