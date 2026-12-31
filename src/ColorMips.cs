@@ -50,11 +50,24 @@ namespace SuperLiteLethal
         /// <summary>Prefabs that are not in the scene yet are found too, and copies of a material keep its mark.</summary>
         private static void MarkMaterials()
         {
+            var plain = new Dictionary<Shader, bool>();
             foreach (Material material in Resources.FindObjectsOfTypeAll<Material>())
             {
-                if (material.renderQueue < transparentRange.lowerBound || !plainShaders.Contains(material.shader.name)) continue;
+                if (material.renderQueue < transparentRange.lowerBound) continue;
+                Shader shader = material.shader;
+                if (!plain.TryGetValue(shader, out bool supported))
+                {
+                    supported = plainShaders.Contains(shader.name);
+                    plain.Add(shader, supported);
+                }
+                if (!supported) continue;
                 bool refracts = false;
-                foreach (string keyword in refractionKeywords) refracts |= material.IsKeywordEnabled(keyword);
+                foreach (string keyword in refractionKeywords)
+                {
+                    if (!material.IsKeywordEnabled(keyword)) continue;
+                    refracts = true;
+                    break;
+                }
                 if (material.GetShaderPassEnabled(Marker) != refracts) material.SetShaderPassEnabled(Marker, refracts);
             }
         }
@@ -104,7 +117,8 @@ namespace SuperLiteLethal
                 foreach (CustomPass pass in volume.customPasses)
                 {
                     if (pass == null || !pass.WillBeExecuted(camera) || IsScreenFilter(pass)) continue;
-                    Report($"screen effect {pass.name}");
+                    string name = pass.name ?? string.Empty;
+                    if (reported.Add(name)) Plugin.Log.LogInfo($"Blurred copies of the picture are kept for screen effect {name}");
                     return true;
                 }
             }
@@ -124,11 +138,6 @@ namespace SuperLiteLethal
                 filters.Add(shader, known);
             }
             return known;
-        }
-
-        private static void Report(string reader)
-        {
-            if (reported.Add(reader)) Plugin.Log.LogInfo($"Blurred copies of the picture are kept for {reader}");
         }
 
         /// <summary>The same first step as HDRP's. The size count stays the same because shaders receive it.</summary>

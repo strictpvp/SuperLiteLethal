@@ -31,6 +31,7 @@ namespace SuperLiteLethal
         private static readonly Vector3[] viewCorners = new Vector3[5];
         private static readonly Vector3[] shadowCorners = new Vector3[5];
         private static readonly HashSet<HDShadowRequest> hidden = new HashSet<HDShadowRequest>();
+        private static readonly System.Predicate<HDShadowRequest> shouldRemove = hidden.Contains;
 
         private static Camera camera;
         private static bool usable;
@@ -156,11 +157,8 @@ namespace SuperLiteLethal
         private static void BeforeDrawing(HDShadowAtlas __instance)
         {
             if (hidden.Count == 0 || __instance.m_IsACacheForShadows) return;
-            List<HDShadowRequest> requests = __instance.m_ShadowRequests;
-            for (int i = requests.Count - 1; i >= 0; i--)
-            {
-                if (hidden.Contains(requests[i])) requests.RemoveAt(i);
-            }
+            // Compact once, preserving the draw order of every remaining request.
+            __instance.m_ShadowRequests.RemoveAll(shouldRemove);
         }
     }
 }

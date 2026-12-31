@@ -33,6 +33,8 @@ namespace SuperLiteLethal
             new[] { 4, 6, 7, 5 }
         };
 
+        // The frustum changes each render but its face connectivity and edge order never change.
+        private static readonly (int A, int B, int Corner)[] edges = BuildEdges();
         private static readonly Vector3[] corners = new Vector3[8];
         private static readonly Vector3[] normals = new Vector3[6];
         private static readonly bool[] lit = new bool[6];
@@ -75,11 +77,13 @@ namespace SuperLiteLethal
                 float margin = BaseMargin + shadowRequest.worldTexelSize * (FilterTexels + Mathf.Abs(shadowRequest.normalBias));
                 float far = depth + sphere.w;
                 if (far <= near) return;
-                for (int i = 0; i < 8; i++)
+                for (int i = 0; i < 4; i++)
                 {
                     float x = ((i & 1) * 2 - 1 + projection.m02) / projection.m00;
                     float y = ((i >> 1 & 1) * 2 - 1 + projection.m12) / projection.m11;
-                    corners[i] = eye + (right * x + up * y - back) * (i < 4 ? near : far);
+                    Vector3 ray = right * x + up * y - back;
+                    corners[i] = eye + ray * near;
+                    corners[i + 4] = eye + ray * far;
                 }
                 // The slopes of the sides come from the projection, because the near corners can all be at the same point.
                 normals[0] = (right - back * ((1f - projection.m02) / projection.m00)).normalized;
@@ -129,19 +133,16 @@ namespace SuperLiteLethal
                 lit[i] = Vector3.Dot(normals[i], light) > 0f;
                 if (!lit[i]) count = Add(count, normals[i], corners[sides[i][3]], margin);
             }
-            for (int a = 0; a < 6; a++)
+            foreach (var (a, b, corner) in edges)
             {
-                for (int b = a + 1; b < 6; b++)
-                {
-                    if (lit[a] == lit[b] || !SharedEdge(a, b, out Vector3 point)) continue;
-                    // Both sides meet in this edge, so the cross product of their normals is its direction even when it has no length.
-                    Vector3 normal = Vector3.Cross(Vector3.Cross(normals[a], normals[b]), light);
-                    if (normal.sqrMagnitude < 1e-6f) continue;
-                    normal.Normalize();
-                    // The normal lies between those of both sides, so their sum tells on which side the volume is.
-                    if (Vector3.Dot(normal, normals[a] + normals[b]) < 0f) normal = -normal;
-                    count = Add(count, normal, point, margin);
-                }
+                if (lit[a] == lit[b]) continue;
+                // Both sides meet in this edge, so the cross product of their normals is its direction even when it has no length.
+                Vector3 normal = Vector3.Cross(Vector3.Cross(normals[a], normals[b]), light);
+                if (normal.sqrMagnitude < 1e-6f) continue;
+                normal.Normalize();
+                // The normal lies between those of both sides, so their sum tells on which side the volume is.
+                if (Vector3.Dot(normal, normals[a] + normals[b]) < 0f) normal = -normal;
+                count = Add(count, normal, corners[corner], margin);
             }
             return count > MaxPlanes ? 0 : count;
         }
@@ -152,17 +153,23 @@ namespace SuperLiteLethal
             return count + 1;
         }
 
-        private static bool SharedEdge(int a, int b, out Vector3 point)
+        private static (int, int, int)[] BuildEdges()
         {
-            int shared = 0;
-            point = default;
-            foreach (int i in sides[a])
+            var result = new System.Collections.Generic.List<(int, int, int)>(12);
+            for (int a = 0; a < sides.Length; a++)
             {
-                if (System.Array.IndexOf(sides[b], i) < 0) continue;
-                shared++;
-                point = corners[i];
+                for (int b = a + 1; b < sides.Length; b++)
+                {
+                    int shared = 0;
+                    foreach (int corner in sides[a])
+                    {
+                        if (System.Array.IndexOf(sides[b], corner) < 0) continue;
+                        // Use the same endpoint as the original search to preserve floating-point rounding.
+                        if (++shared == 2) result.Add((a, b, corner));
+                    }
+                }
             }
-            return shared == 2;
+            return result.ToArray();
         }
     }
 }

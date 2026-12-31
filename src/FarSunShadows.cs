@@ -40,6 +40,7 @@ namespace SuperLiteLethal
 
         private static readonly Kept[] kept = { new Kept(), new Kept(), new Kept(), new Kept() };
         private static readonly HashSet<HDShadowRequest> reused = new HashSet<HDShadowRequest>();
+        private static readonly System.Predicate<HDShadowRequest> shouldRemove = reused.Contains;
 
         private static Camera owner;
         private static HDAdditionalLightData sun;
@@ -124,11 +125,8 @@ namespace SuperLiteLethal
         private static void BeforeDrawing(HDShadowAtlas __instance)
         {
             if (reused.Count == 0 || __instance.m_IsACacheForShadows) return;
-            List<HDShadowRequest> requests = __instance.m_ShadowRequests;
-            for (int i = requests.Count - 1; i >= 0; i--)
-            {
-                if (reused.Contains(requests[i])) requests.RemoveAt(i);
-            }
+            // Compact once, preserving the draw order of every remaining request.
+            __instance.m_ShadowRequests.RemoveAll(shouldRemove);
         }
     }
 }

@@ -44,7 +44,9 @@ namespace SuperLiteLethal
             var time = Stopwatch.StartNew();
             foreach (AudioSource source in Resources.FindObjectsOfTypeAll<AudioSource>())
             {
-                if (source.isPlaying && source.clip != null) playing.Add(source.clip);
+                if (!source.isPlaying) continue;
+                AudioClip clip = source.clip;
+                if (clip != null) playing.Add(clip);
             }
             int count = 0;
             double freed = 0;

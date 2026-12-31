@@ -130,10 +130,11 @@ namespace SuperLiteLethal
         private bool KeepReusing(HDAdditionalLightData light)
         {
             // A disabled light gives up its place and gets a new one when it is enabled.
-            if (!light.isActiveAndEnabled || HDCachedShadowManager.instance.LightHasBeenPlacedInAtlas(light))
+            bool active = light.isActiveAndEnabled;
+            if (!active || HDCachedShadowManager.instance.LightHasBeenPlacedInAtlas(light))
             {
                 unplacedSince.Remove(light);
-                if (light.isActiveAndEnabled) light.RequestShadowMapRendering();
+                if (active) light.RequestShadowMapRendering();
                 return true;
             }
             float now = Time.realtimeSinceStartup;

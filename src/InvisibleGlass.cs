@@ -39,9 +39,7 @@ namespace SuperLiteLethal
             if (owner != __instance)
             {
                 owner = __instance;
-                Material material = __instance.helmetCondensationMaterial;
-                condensation = Find(renderer => material != null && renderer.sharedMaterial == material);
-                quads = Find(renderer => renderer.name.StartsWith(QuadName));
+                FindSurfaces(__instance.helmetCondensationMaterial);
                 quadScales.Clear();
             }
             foreach (Renderer surface in condensation)
@@ -58,20 +56,34 @@ namespace SuperLiteLethal
 
         private static void Shrink(Renderer quad, bool shrink)
         {
-            if (shrink == quadScales.ContainsKey(quad)) return;
+            if (shrink == quadScales.TryGetValue(quad, out Vector3 scale)) return;
+            Transform transform = quad.transform;
             if (shrink)
             {
-                quadScales.Add(quad, quad.transform.localScale);
-                quad.transform.localScale *= QuadShrink;
+                scale = transform.localScale;
+                quadScales.Add(quad, scale);
+                transform.localScale = scale * QuadShrink;
                 return;
             }
-            quad.transform.localScale = quadScales[quad];
+            transform.localScale = scale;
             quadScales.Remove(quad);
         }
 
-        private static Renderer[] Find(System.Predicate<Renderer> match)
+        private static void FindSurfaces(Material material)
         {
-            return System.Array.FindAll(Resources.FindObjectsOfTypeAll<Renderer>(), renderer => renderer.gameObject.scene.IsValid() && renderer.sharedMaterials.Length == 1 && match(renderer));
+            var surfaces = new List<Renderer>();
+            var fogQuads = new List<Renderer>();
+            var materials = new List<Material>();
+            foreach (Renderer renderer in Resources.FindObjectsOfTypeAll<Renderer>())
+            {
+                if (!renderer.gameObject.scene.IsValid()) continue;
+                renderer.GetSharedMaterials(materials);
+                if (materials.Count != 1) continue;
+                if (material != null && materials[0] == material) surfaces.Add(renderer);
+                if (renderer.name.StartsWith(QuadName)) fogQuads.Add(renderer);
+            }
+            condensation = surfaces.ToArray();
+            quads = fogQuads.ToArray();
         }
 
         // An alpha of 0 only equals drawing nothing with plain alpha blending and specular light that follows the alpha.

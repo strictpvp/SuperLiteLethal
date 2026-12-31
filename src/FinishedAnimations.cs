@@ -154,11 +154,19 @@ namespace SuperLiteLethal
                 }
                 foreach (Animator animator in woken) commands.Remove(animator);
             }
+            // A controller can drive many props. Read its name once per search so renames remain visible.
+            var matches = new Dictionary<RuntimeAnimatorController, bool>();
             foreach (Animator animator in FindObjectsByType<Animator>(FindObjectsSortMode.None))
             {
                 if (commands.ContainsKey(animator) || !animator.enabled) continue;
                 RuntimeAnimatorController controller = animator.runtimeAnimatorController;
-                if (controller == null || !controllers.Contains(controller.name)) continue;
+                if (controller == null) continue;
+                if (!matches.TryGetValue(controller, out bool supported))
+                {
+                    supported = controllers.Contains(controller.name);
+                    matches.Add(controller, supported);
+                }
+                if (!supported) continue;
                 commands.Add(animator, Time.frameCount);
                 tracked.Add(animator);
             }
@@ -168,7 +176,7 @@ namespace SuperLiteLethal
         {
             if (!animator.isActiveAndEnabled || Time.frameCount - commands[animator] < QuietFrames) return false;
             if (!animator.isInitialized || animator.cullingMode != AnimatorCullingMode.AlwaysAnimate || animator.updateMode != AnimatorUpdateMode.Normal || animator.speed <= 0f) return false;
-            for (int layer = 0; layer < animator.layerCount; layer++)
+            for (int layer = 0, count = animator.layerCount; layer < count; layer++)
             {
                 if (animator.IsInTransition(layer)) return false;
                 AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(layer);

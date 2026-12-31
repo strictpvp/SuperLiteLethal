@@ -31,6 +31,7 @@ namespace SuperLiteLethal
         private static readonly ConditionalWeakTable<ReflectionProbeTextureCache, Limit> limits = new ConditionalWeakTable<ReflectionProbeTextureCache, Limit>();
         private static readonly List<(RTHandle texture, int frame)> replaced = new List<(RTHandle, int)>();
         private static readonly List<int> unused = new List<int>();
+        private static readonly HashSet<int> unusedIds = new HashSet<int>();
         private static readonly List<(int id, int width, int height)> kept = new List<(int, int, int)>();
         private static Limit wanted;
 
@@ -96,12 +97,15 @@ namespace SuperLiteLethal
             {
                 if (cache.m_CurrentRender - entry.Value.Item1 > UnusedRenders) unused.Add(entry.Key);
             }
+            // Preserve atlas release order. Use the set only for membership in the LRU pass.
             foreach (int id in unused)
             {
+                unusedIds.Add(id);
                 cache.m_Atlas.ReleaseTextureSlot(id);
                 cache.m_TextureLRUAndHash.Remove(id);
             }
-            if (unused.Count > 0) cache.m_TextureLRUSorted.RemoveAll(entry => unused.Contains(entry.Item1));
+            if (unused.Count > 0) cache.m_TextureLRUSorted.RemoveAll(entry => unusedIds.Contains(entry.Item1));
+            unusedIds.Clear();
             unused.Clear();
         }
 
