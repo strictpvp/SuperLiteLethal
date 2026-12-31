@@ -7,12 +7,14 @@ namespace SuperLiteLethal
     public sealed class PointGrid
     {
         private const float CellSize = 5f;
+        private const int LinearThreshold = 32;
 
         /// <summary>Added around a search so that rounding cannot hide a point on the border of a cell.</summary>
         private const float Margin = 0.01f;
 
-        private readonly Dictionary<long, List<Vector3>> cells = new Dictionary<long, List<Vector3>>();
-        private readonly List<Vector3> points = new List<Vector3>();
+        private readonly Dictionary<long, int> cells = new Dictionary<long, int>();
+        // Each cell holds the index of its newest point. Reuse the backing array across moons.
+        private readonly List<(Vector3 position, int previous)> points = new List<(Vector3, int)>();
 
         public int Count => points.Count;
 
@@ -24,46 +26,51 @@ namespace SuperLiteLethal
 
         public void Add(Vector3 point)
         {
-            points.Add(point);
             long key = Key(Cell(point.x), Cell(point.z));
-            if (!cells.TryGetValue(key, out List<Vector3> cell)) cells.Add(key, cell = new List<Vector3>());
-            cell.Add(point);
+            if (!cells.TryGetValue(key, out int previous)) previous = -1;
+            cells[key] = points.Count;
+            points.Add((point, previous));
         }
 
         /// <summary>The distance to the closest point, or the limit if there is none that near.</summary>
         public float ClosestDistance(Vector3 position, float limit)
         {
-            float closest = Closest(position, limit, CellSize);
-            // A point outside the searched cells is at least a cell away, so a closer one that was found is the closest of all.
-            if (closest < CellSize) return closest;
-            closest = limit;
-            foreach (Vector3 point in points)
+            if (points.Count == 0 || !(limit > 0f)) return limit;
+            float best = float.PositiveInfinity;
+            // For small sets a linear scan costs less than probing nine cells.
+            if (points.Count > LinearThreshold)
             {
-                float distance = Vector3.Distance(position, point);
-                if (distance < closest) closest = distance;
-            }
-            return closest;
-        }
-
-        private float Closest(Vector3 position, float limit, float radius)
-        {
-            float closest = limit;
-            int lastX = Cell(position.x + radius + Margin);
-            int firstZ = Cell(position.z - radius - Margin);
-            int lastZ = Cell(position.z + radius + Margin);
-            for (int x = Cell(position.x - radius - Margin); x <= lastX; x++)
-            {
-                for (int z = firstZ; z <= lastZ; z++)
+                int lastX = Cell(position.x + CellSize + Margin);
+                int firstZ = Cell(position.z - CellSize - Margin);
+                int lastZ = Cell(position.z + CellSize + Margin);
+                for (int x = Cell(position.x - CellSize - Margin); x <= lastX; x++)
                 {
-                    if (!cells.TryGetValue(Key(x, z), out List<Vector3> cell)) continue;
-                    foreach (Vector3 point in cell)
+                    for (int z = firstZ; z <= lastZ; z++)
                     {
-                        float distance = Vector3.Distance(position, point);
-                        if (distance < closest) closest = distance;
+                        if (!cells.TryGetValue(Key(x, z), out int i)) continue;
+                        while (i >= 0)
+                        {
+                            var point = points[i];
+                            float squared = SquaredDistance(position, point.position);
+                            if (squared < best) best = squared;
+                            i = point.previous;
+                        }
                     }
                 }
             }
-            return closest;
+
+            // Outside the neighborhood no point can be closer than CellSize.
+            if (best >= CellSize * CellSize)
+            {
+                if (points.Count > LinearThreshold && limit <= CellSize) return limit;
+                for (int i = 0; i < points.Count; i++)
+                {
+                    float squared = SquaredDistance(position, points[i].position);
+                    if (squared < best) best = squared;
+                }
+            }
+            float distance = Mathf.Sqrt(best);
+            return distance < limit ? distance : limit;
         }
 
         public int CountWithin(Vector3 position, float radius)
@@ -76,15 +83,25 @@ namespace SuperLiteLethal
             {
                 for (int z = firstZ; z <= lastZ; z++)
                 {
-                    if (!cells.TryGetValue(Key(x, z), out List<Vector3> cell)) continue;
-                    foreach (Vector3 point in cell)
+                    if (!cells.TryGetValue(Key(x, z), out int i)) continue;
+                    while (i >= 0)
                     {
-                        Vector3 offset = point - position;
-                        if (offset.sqrMagnitude <= radius * radius) count++;
+                        var point = points[i];
+                        i = point.previous;
+                        if (SquaredDistance(position, point.position) <= radius * radius) count++;
                     }
                 }
             }
             return count;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private static float SquaredDistance(Vector3 a, Vector3 b)
+        {
+            float x = a.x - b.x;
+            float y = a.y - b.y;
+            float z = a.z - b.z;
+            return x * x + y * y + z * z;
         }
 
         private static int Cell(float value)
@@ -94,7 +111,8 @@ namespace SuperLiteLethal
 
         private static long Key(int x, int z)
         {
-            return ((long)x << 32) | (uint)z;
+            // Int64 hashes by XORing its halves. Mix x to avoid collisions along diagonals.
+            return ((long)unchecked(x * 73856093) << 32) | (uint)z;
         }
     }
 }

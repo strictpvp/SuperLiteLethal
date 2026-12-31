@@ -1,11 +1,23 @@
 # SuperLiteLethal
 
-A client-side BepInEx 5 mod that reduces lag in Lethal Company without lowering image quality.
+A client-side BepInEx 5 mod that reduces lag in Lethal Company without lowering image quality by default.
 
 ## Installation
 
 Put `SuperLiteLethal-<version>.dll` into `BepInEx/plugins`. Remove the DLL of any older version first.
 Run the game once, then change settings in `BepInEx/config/me.strictpvp.superlitelethal.cfg`.
+
+## Render quality
+
+In the `[GPU]` section, set `RenderQuality` and restart the game. This setting applies to the active game camera.
+
+| Value | What changes |
+|---|---|
+| `Original` (default) | Keeps the existing effects and applies the automatic optimizations. |
+| `Performance` | Disables screen-space reflections, global illumination and ambient occlusion, plus contact shadows, motion blur and depth of field. |
+| `Minimum` | Also disables shadow maps, screen-space shadows, bloom and subsurface scattering. Light can appear to shine through walls. |
+
+Only effects that were active can save rendering time. These presets leave fog and render resolution alone.
 
 ## Performance
 

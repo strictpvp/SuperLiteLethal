@@ -32,7 +32,7 @@ namespace SuperLiteLethal
 
         private static bool BeforeDoor(DoorLock __instance, bool ___hauntedDoor)
         {
-            return __instance.isLocked || ___hauntedDoor || Time.frameCount % DoorRefreshFrames == 0;
+            return __instance.isLocked || ___hauntedDoor || (Time.frameCount + __instance.GetInstanceID()) % DoorRefreshFrames == 0;
         }
 
         private static void ClearScanTexts()

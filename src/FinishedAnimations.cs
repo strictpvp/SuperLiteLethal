@@ -41,7 +41,7 @@ namespace SuperLiteLethal
 
         /// <summary>Tracked animators and the frame of their last command.</summary>
         private static readonly Dictionary<Animator, int> commands = new Dictionary<Animator, int>();
-        private static readonly HashSet<Animator> sleeping = new HashSet<Animator>();
+        private static readonly Dictionary<Animator, GameObject> sleeping = new Dictionary<Animator, GameObject>();
         private static readonly List<Animator> tracked = new List<Animator>();
         private static readonly List<Animator> woken = new List<Animator>();
 
@@ -113,7 +113,7 @@ namespace SuperLiteLethal
                 Animator animator = tracked[next++];
                 if (animator == null || !IsFinished(animator)) continue;
                 animator.enabled = false;
-                sleeping.Add(animator);
+                sleeping[animator] = animator.gameObject;
             }
         }
 
@@ -121,9 +121,10 @@ namespace SuperLiteLethal
         private static void WakeHidden()
         {
             woken.Clear();
-            foreach (Animator animator in sleeping)
+            foreach (var pair in sleeping)
             {
-                if (animator == null || animator.enabled || !animator.gameObject.activeInHierarchy) woken.Add(animator);
+                Animator animator = pair.Key;
+                if (animator == null || animator.enabled || !pair.Value.activeInHierarchy) woken.Add(animator);
             }
             foreach (Animator animator in woken)
             {
@@ -134,7 +135,7 @@ namespace SuperLiteLethal
 
         private static void WakeAll()
         {
-            foreach (Animator animator in sleeping)
+            foreach (Animator animator in sleeping.Keys)
             {
                 if (animator != null) animator.enabled = true;
             }
@@ -165,8 +166,8 @@ namespace SuperLiteLethal
 
         private static bool IsFinished(Animator animator)
         {
-            if (Time.frameCount - commands[animator] < QuietFrames) return false;
-            if (!animator.isActiveAndEnabled || !animator.isInitialized || animator.cullingMode != AnimatorCullingMode.AlwaysAnimate || animator.updateMode != AnimatorUpdateMode.Normal || animator.speed <= 0f) return false;
+            if (!animator.isActiveAndEnabled || Time.frameCount - commands[animator] < QuietFrames) return false;
+            if (!animator.isInitialized || animator.cullingMode != AnimatorCullingMode.AlwaysAnimate || animator.updateMode != AnimatorUpdateMode.Normal || animator.speed <= 0f) return false;
             for (int layer = 0; layer < animator.layerCount; layer++)
             {
                 if (animator.IsInTransition(layer)) return false;

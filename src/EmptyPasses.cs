@@ -17,6 +17,7 @@ namespace SuperLiteLethal
         public static bool Enabled = true;
 
         private static readonly List<RendererList> queries = new List<RendererList>(3);
+        private static readonly ShaderTagId[] decalPasses = { HDShaderPassNames.s_DBufferMeshName, HDShaderPassNames.s_DBufferVFXDecalName, HDShaderPassNames.s_DecalMeshForwardEmissiveName };
         private static ScriptableRenderContext renderContext;
         private static bool failed;
 
@@ -31,11 +32,13 @@ namespace SuperLiteLethal
             EmptyPasses.renderContext = renderContext;
         }
 
-        private static void BeforeLights(HDRenderPipeline __instance, HDCamera hdCamera, CullingResults cullResults)
+        private static void BeforeLights(HDRenderPipeline __instance, HDCamera hdCamera, CullingResults cullResults, out bool __state)
         {
+            __state = false;
             if (!Enabled || failed || hdCamera.camera.cameraType != CameraType.Game || StackedCameras.Contains(hdCamera)) return;
             try
             {
+                __state = true;
                 SkipEmptyLists(__instance, hdCamera, cullResults);
             }
             catch (Exception e)
@@ -47,9 +50,9 @@ namespace SuperLiteLethal
         }
 
         /// <summary>Whether a light uses a shadow mask is only known after all lights have been processed.</summary>
-        private static void AfterLights(HDCamera hdCamera, bool __result)
+        private static void AfterLights(HDCamera hdCamera, bool __result, bool __state)
         {
-            if (!Enabled || failed || __result || hdCamera.camera.cameraType != CameraType.Game || StackedCameras.Contains(hdCamera)) return;
+            if (!__state || failed || __result || !hdCamera.frameSettings.IsEnabled(FrameSettingsField.Shadowmask)) return;
             FrameSettings settings = hdCamera.frameSettings;
             settings.SetEnabled(FrameSettingsField.Shadowmask, false);
             hdCamera.frameSettings = settings;
@@ -61,7 +64,7 @@ namespace SuperLiteLethal
             // Without a full depth prepass, turning decals off shrinks what is drawn in advance and changes the order of overlapping faces.
             bool fullPrepass = settings.litShaderMode == LitShaderMode.Forward || settings.IsEnabled(FrameSettingsField.DepthPrepassWithDeferredRendering);
             // If a decal projector is visible there is no need to build the lists. Depth of field blurs near objects differently without the decal pass.
-            bool checkDecals = fullPrepass && !DepthMips.HasDepthOfField(camera) && settings.IsEnabled(FrameSettingsField.Decals) && DecalSystem.instance.m_DecalSetsRenderList.Count == 0;
+            bool checkDecals = fullPrepass && settings.IsEnabled(FrameSettingsField.Decals) && DecalSystem.instance.m_DecalSetsRenderList.Count == 0 && !DepthMips.HasDepthOfField(camera);
             bool checkLowRes = settings.IsEnabled(FrameSettingsField.LowResTransparent) && settings.IsEnabled(FrameSettingsField.TransparentObjects);
             bool checkDistortion = settings.IsEnabled(FrameSettingsField.Distortion);
             if (!checkDecals && !checkLowRes && !checkDistortion) return;
@@ -72,8 +75,7 @@ namespace SuperLiteLethal
             queries.Clear();
             if (checkDecals)
             {
-                ShaderTagId[] passes = { HDShaderPassNames.s_DBufferMeshName, HDShaderPassNames.s_DBufferVFXDecalName, HDShaderPassNames.s_DecalMeshForwardEmissiveName };
-                decals = renderContext.CreateRendererList(new RendererListDesc(passes, culling, camera.camera) { renderQueueRange = RenderQueueRange.all });
+                decals = renderContext.CreateRendererList(new RendererListDesc(decalPasses, culling, camera.camera) { renderQueueRange = RenderQueueRange.all });
                 queries.Add(decals);
             }
             if (checkLowRes)
