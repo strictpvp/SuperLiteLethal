@@ -61,7 +61,13 @@ namespace SuperLiteLethal
             if (owner != pipeline) Reset(pipeline);
             int settings = pipeline.ComputeLUTHash(camera);
             long curves = HashCurves(pipeline.m_Curves);
-            Table table = tables.Find(candidate => candidate.Filled && candidate.Settings == settings && candidate.Curves == curves && candidate.Texture.rt.IsCreated());
+            Table table = null;
+            foreach (Table candidate in tables)
+            {
+                if (!candidate.Filled || candidate.Settings != settings || candidate.Curves != curves || !candidate.Texture.rt.IsCreated()) continue;
+                table = candidate;
+                break;
+            }
             bool found = table != null;
             if (!found) table = Recycle(pipeline);
             table.LastUse = ++uses;

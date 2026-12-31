@@ -32,6 +32,10 @@ namespace SuperLiteLethal
             harmony.Patch(AccessTools.DeclaredMethod(typeof(GiantKiwiAI), "CheckLOSForCreatures"), transpiler: transpiler);
             harmony.Patch(AccessTools.DeclaredMethod(typeof(GiantKiwiAI), "IsEggInsideClosedTruck"), transpiler: transpiler);
             harmony.Patch(AccessTools.DeclaredMethod(typeof(ManualCameraRenderer), "SetLineToExitFromRadarTarget"), transpiler: transpiler);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(MaskedPlayerEnemy), "DoAIInterval"), transpiler: transpiler);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(VehicleController), "FixedUpdate"), transpiler: transpiler);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(RoundManager), "FindMainEntrancePosition"),
+                prefix: new HarmonyMethod(typeof(SceneSearchCache), nameof(BeforePosition)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(RoundManager), "FindMainEntranceScript"),
                 prefix: new HarmonyMethod(typeof(SceneSearchCache), nameof(BeforeFindMainEntrance)),
                 postfix: new HarmonyMethod(typeof(SceneSearchCache), nameof(AfterFindMainEntrance)));
@@ -60,6 +64,23 @@ namespace SuperLiteLethal
                 Type type = method.GetGenericArguments()[0];
                 return typeof(Component).IsAssignableFrom(type) ? find.MakeGenericMethod(type) : null;
             });
+        }
+
+        // Both game searches use the same ID and direction. Keep reading the live transform.
+        private static bool BeforePosition(bool __0, bool __1, ref Vector3 __result)
+        {
+            EntranceTeleport entrance = __1 ? outsideEntrance : insideEntrance;
+            if (!IsMainEntrance(entrance, __1))
+            {
+                // During generation the script search may return a different door as a fallback.
+                if (StartOfRound.Instance == null || !StartOfRound.Instance.shipHasLanded) return true;
+                entrance = RoundManager.FindMainEntranceScript(__1);
+                if (!IsMainEntrance(entrance, __1)) return true;
+            }
+            Transform point = __0 ? entrance.entrancePoint : entrance.transform;
+            if (point == null) return true;
+            __result = point.position;
+            return false;
         }
 
         private static bool BeforeFindMainEntrance(bool getOutsideEntrance, ref EntranceTeleport __result)

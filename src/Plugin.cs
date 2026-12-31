@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.0")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.1")]
     [BepInDependency(FasterDeduplication.SpongeId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -33,6 +33,8 @@ namespace SuperLiteLethal
             ConfigEntry<bool> moldSearch = Config.Bind("CPU", "FasterVainShrouds", true, "Compare each vain shroud only with those near it when a moon with vain shrouds loads");
             ConfigEntry<bool> tileSearch = Config.Bind("CPU", "FasterRoomSearch", true, "Do not search all rooms of the building for the player while the player is outside");
             ConfigEntry<bool> finishedAnimations = Config.Bind("CPU", "SleepFinishedAnimations", true, "Stop computing animations of lamps, doors, vents and HUD messages that have already ended. They wake up as soon as the game uses them");
+            ConfigEntry<bool> layoutSorting = Config.Bind("CPU", "FasterLayoutSorting", true, "Reuse the depth of UI elements within each Unity layout sort");
+            ConfigEntry<bool> parameterIds = Config.Bind("CPU", "CacheParameterIds", true, "Resolve constant animator and shader parameter names once for frequent updates");
             ConfigEntry<bool> volumeReset = Config.Bind("CPU", "FasterEffectBlending", true, "Reset only the effect settings that were changed before blending the effects of each camera, instead of all of them");
             LimitPhysicsCatchUp = Config.Bind("CPU", "LimitPhysicsCatchUp", true, "Catch up on at most 0.1 seconds of physics after a hitch. Below 10 FPS the game runs slower by that much");
             ConfigEntry<bool> quickStart = Config.Bind("Startup", "SkipLaunchScreen", true, "Show a loading screen instead of the launch mode window and go straight to the main menu in online mode. Turn off to play on LAN");
@@ -74,6 +76,7 @@ namespace SuperLiteLethal
             if (stripLogs.Value) TryPatch("StripDebugLogs", () => DebugLogStripper.Patch(harmony, typeof(PumaAI), typeof(StingrayAI)));
             if (stripLogs.Value) TryPatch("StripRepeatedLogs", () => DebugLogStripper.PatchRepeatedMethods(harmony));
             if (cacheSearches.Value) TryPatch("CacheSceneSearches", () => SceneSearchCache.Patch(harmony));
+            if (cacheSearches.Value) TryPatch("DryNodes", () => DryNodes.Patch(harmony));
             if (repeatedWork.Value) TryPatch("FixRepeatedWork", () => RepeatedWork.Patch(harmony));
             if (restingItems.Value) TryPatch("RestingItems", () => RestingItems.Patch(harmony));
             if (redundantUpdates.Value) TryPatch("SkipRedundantUpdates", () => RedundantUpdates.Patch(harmony));
@@ -131,6 +134,8 @@ namespace SuperLiteLethal
                 host.AddComponent<FasterLoading>();
             }
             if (finishedAnimations.Value)
+            if (layoutSorting.Value) TryPatch("FasterLayoutSorting", () => LayoutSorting.Patch(harmony));
+            if (parameterIds.Value) TryPatch("CacheParameterIds", () => ParameterIds.Patch(harmony));
             if (volumeReset.Value) TryPatch("FasterEffectBlending", () => VolumeReset.Patch(harmony));
             {
                 TryPatch("SleepFinishedAnimations", () =>

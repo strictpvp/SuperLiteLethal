@@ -19,6 +19,14 @@ In the `[GPU]` section, set `RenderQuality` and restart the game. This setting a
 
 Only effects that were active can save rendering time. These presets leave fog and render resolution alone.
 
+## CPU settings in 0.30.1
+
+These options are on by default under `[CPU]`. Restart after changing them.
+
+- `FasterLayoutSorting` reuses hierarchy depths within a single Unity UI layout sort.
+- `CacheParameterIds` converts constant animator and material names to Unity IDs when patching the game. Turn it off if another mod needs to intercept the string overloads.
+- `CacheSceneSearches` also covers radar entrance positions, elevator and dropship searches, and repeated scans for water on dry moons. Newly spawned objects or water volumes may take up to half a second to register in these searches.
+
 ## Performance
 
 Version 0.29.1 with default settings against the same game without the mod. Lower is better.
