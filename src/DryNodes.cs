@@ -28,11 +28,8 @@ namespace SuperLiteLethal
                 __state = true;
                 return true;
             }
-            // The original also copies the current ordering. Let it run if another search sorted the nodes.
-            GameObject[] copy = __instance.outsideAIDryNodesUnordered;
-            if (copy == null || copy.Length != nodes.Length) return true;
-            for (int i = 0; i < nodes.Length; i++)
-                if (!ReferenceEquals(nodes[i], copy[i])) return true;
+            // Enemies keep this array and sort it in place, so like in the original every caller needs its own copy.
+            __instance.outsideAIDryNodesUnordered = (GameObject[])nodes.Clone();
             return false;
         }
 

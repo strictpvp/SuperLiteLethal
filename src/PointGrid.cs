@@ -36,6 +36,7 @@ namespace SuperLiteLethal
         public float ClosestDistance(Vector3 position, float limit)
         {
             if (points.Count == 0 || !(limit > 0f)) return limit;
+            // The game compares the same rounded distances, so do not replace them with squared ones.
             float best = float.PositiveInfinity;
             // For small sets a linear scan costs less than probing nine cells.
             if (points.Count > LinearThreshold)
@@ -51,8 +52,8 @@ namespace SuperLiteLethal
                         while (i >= 0)
                         {
                             var point = points[i];
-                            float squared = SquaredDistance(position, point.position);
-                            if (squared < best) best = squared;
+                            float distance = Vector3.Distance(position, point.position);
+                            if (distance < best) best = distance;
                             i = point.previous;
                         }
                     }
@@ -60,17 +61,16 @@ namespace SuperLiteLethal
             }
 
             // Outside the neighborhood no point can be closer than CellSize.
-            if (best >= CellSize * CellSize)
+            if (best >= CellSize)
             {
                 if (points.Count > LinearThreshold && limit <= CellSize) return limit;
                 for (int i = 0; i < points.Count; i++)
                 {
-                    float squared = SquaredDistance(position, points[i].position);
-                    if (squared < best) best = squared;
+                    float distance = Vector3.Distance(position, points[i].position);
+                    if (distance < best) best = distance;
                 }
             }
-            float distance = Mathf.Sqrt(best);
-            return distance < limit ? distance : limit;
+            return best < limit ? best : limit;
         }
 
         public int CountWithin(Vector3 position, float radius)
@@ -88,20 +88,12 @@ namespace SuperLiteLethal
                     {
                         var point = points[i];
                         i = point.previous;
-                        if (SquaredDistance(position, point.position) <= radius * radius) count++;
+                        Vector3 offset = point.position - position;
+                        if (offset.sqrMagnitude <= radius * radius) count++;
                     }
                 }
             }
             return count;
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        private static float SquaredDistance(Vector3 a, Vector3 b)
-        {
-            float x = a.x - b.x;
-            float y = a.y - b.y;
-            float z = a.z - b.z;
-            return x * x + y * y + z * z;
         }
 
         private static int Cell(float value)

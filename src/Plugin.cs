@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SuperLiteLethal
 {
-    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.5")]
+    [BepInPlugin(Guid, "SuperLiteLethal", "0.30.6")]
     [BepInDependency(FasterDeduplication.SpongeId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -26,7 +26,6 @@ namespace SuperLiteLethal
             ConfigEntry<bool> hideLogs = Config.Bind("CPU", "HideDebugLogs", true, "Do not write the remaining debug logs. Warnings and errors are kept");
             ConfigEntry<bool> restingItems = Config.Bind("CPU", "RestingItems", true, "Reduce the per-frame work of items lying on the floor");
             ConfigEntry<bool> sightOrigin = Config.Bind("CPU", "ReuseSightOrigin", true, "Read the enemy eye position once within each player sight search");
-            ConfigEntry<bool> occlusionQueries = Config.Bind("CPU", "BooleanOcclusionQueries", true, "Skip detailed hit data for audio and enemy sight checks that only test for obstruction");
             ConfigEntry<bool> audioFilters = Config.Bind("CPU", "SkipUnchangedAudioFilters", true, "Avoid writing unchanged reverb and low-pass filter values");
             ConfigEntry<bool> idleObjects = Config.Bind("CPU", "IdleWorldObjects", true, "Reduce repeated work of silent audio sources, open doors and the scan UI");
             ConfigEntry<bool> cacheSearches = Config.Bind("CPU", "CacheSceneSearches", true, "Let code that searches the whole scene for objects reuse its previous result");
@@ -89,7 +88,6 @@ namespace SuperLiteLethal
             if (moldSearch.Value) TryPatch("FasterVainShrouds", () => MoldSearch.Patch(harmony));
             if (tileSearch.Value) TryPatch("FasterRoomSearch", () => TileSearch.Patch(harmony));
             if (sightOrigin.Value) TryPatch("ReuseSightOrigin", () => SightOrigin.Patch(harmony));
-            if (occlusionQueries.Value) TryPatch("BooleanOcclusionQueries", () => OcclusionQueries.Patch(harmony));
             if (audioFilters.Value) TryPatch("SkipUnchangedAudioFilters", () => AudioFilters.Patch(harmony));
             if (idleObjects.Value) TryPatch("IdleWorldObjects", () => IdleWorldObjects.Patch(harmony));
             if (RenderQualityPatch.Mode != RenderQuality.Original) TryPatch("RenderQuality", () => RenderQualityPatch.Patch(harmony));
@@ -141,10 +139,10 @@ namespace SuperLiteLethal
                 TryPatch("FasterLoading", () => FasterLoading.Patch(harmony));
                 host.AddComponent<FasterLoading>();
             }
-            if (finishedAnimations.Value)
             if (layoutSorting.Value) TryPatch("FasterLayoutSorting", () => LayoutSorting.Patch(harmony));
             if (parameterIds.Value) TryPatch("CacheParameterIds", () => ParameterIds.Patch(harmony));
             if (volumeReset.Value) TryPatch("FasterEffectBlending", () => VolumeReset.Patch(harmony));
+            if (finishedAnimations.Value)
             {
                 TryPatch("SleepFinishedAnimations", () =>
                 {

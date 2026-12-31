@@ -26,7 +26,7 @@ These options are on by default under `[CPU]`. Restart after changing them.
 - `SkipRedundantUpdates` also reuses unchanged numeric labels and skips writing identical HUD opacity values. Custom number formats still use the game's formatter.
 - `FasterLayoutSorting` reuses hierarchy depths within a single Unity UI layout sort.
 - `CacheParameterIds` converts constant animator and material names to Unity IDs when patching the game. Turn it off if another mod needs to intercept the string overloads.
-- `CacheSceneSearches` also covers radar entrance positions, elevator and dropship searches, and repeated scans for water on dry moons. Newly spawned objects or water volumes may take up to half a second to register in these searches.
+- `CacheSceneSearches` also covers radar entrance positions, elevator and dropship searches, and repeated scans for water on dry moons. Results are dropped as soon as a scene loads or a vehicle, elevator, dropship or entrance appears.
 
 ## Performance
 

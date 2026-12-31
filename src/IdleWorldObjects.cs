@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+using GameNetcodeStuff;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -13,6 +14,14 @@ namespace SuperLiteLethal
         private const float ForceOcclusionCheck = 1f;
         private const int DoorRefreshFrames = 30;
 
+        // The values of OccludeAudio in the game.
+        private const float FadeSpeed = 8f;
+        private const float MaxOcclusionDistance = 12100f;
+        private const int RoomLayer = 256;
+
+        private static int fadeFrame = -1;
+        private static float frameFade;
+
         private static readonly Dictionary<GameObject, TextMeshProUGUI[]> ScanTexts = new Dictionary<GameObject, TextMeshProUGUI[]>();
 
         public static void Patch(Harmony harmony)
@@ -23,12 +32,57 @@ namespace SuperLiteLethal
             harmony.Patch(AccessTools.DeclaredMethod(typeof(HUDManager), "Awake"), prefix: new HarmonyMethod(typeof(IdleWorldObjects), nameof(ClearScanTexts)));
         }
 
-        private static bool BeforeOccludeAudio(AudioSource ___thisAudio, ref float ___checkInterval)
+        private static bool BeforeOccludeAudio(OccludeAudio __instance, AudioSource ___thisAudio, AudioLowPassFilter ___lowPassFilter, AudioReverbFilter ___reverbFilter, ref bool ___occluded, ref float ___checkInterval)
         {
-            if (___thisAudio == null || ___thisAudio.isPlaying) return true;
-            // Check right away whether a wall blocks the sound in the first frame it plays again.
-            ___checkInterval = ForceOcclusionCheck;
+            // The game leaves virtual sources alone, so their filters do not fade either.
+            if (___thisAudio == null || ___thisAudio.isVirtual) return true;
+            if (___thisAudio.isPlaying)
+            {
+                if (___checkInterval >= ForceOcclusionCheck) CatchUp(__instance, ___thisAudio, ___lowPassFilter, ___reverbFilter, ref ___occluded, ___checkInterval - ForceOcclusionCheck);
+                return true;
+            }
+            // The game keeps fading the filters of a silent source. Only add up how far, and finish the fade once it plays again.
+            ___checkInterval = Mathf.Max(___checkInterval, ForceOcclusionCheck) + FrameFade();
             return false;
+        }
+
+        /// <summary>Several fades in a row leave the product of their remainders, so the logarithms of the remainders can be added.</summary>
+        private static float FrameFade()
+        {
+            if (fadeFrame == Time.frameCount) return frameFade;
+            fadeFrame = Time.frameCount;
+            frameFade = -Mathf.Log(Mathf.Max(1f - FadeSpeed * Time.deltaTime, 1e-6f));
+            return frameFade;
+        }
+
+        /// <summary>Moves the filters to where the game would have faded them during the silence, before the first sound is heard.</summary>
+        private static void CatchUp(OccludeAudio sound, AudioSource source, AudioLowPassFilter lowPass, AudioReverbFilter reverb, ref bool occluded, float fade)
+        {
+            AudioListener listener = StartOfRound.Instance != null ? StartOfRound.Instance.audioListener : null;
+            if (listener == null) return;
+            Vector3 position = sound.transform.position;
+            Vector3 ear = listener.transform.position;
+            float distance = Vector3.Distance(ear, position);
+            float reach = Mathf.Min(source.maxDistance * source.maxDistance, MaxOcclusionDistance);
+            if ((position - ear).sqrMagnitude < reach) occluded = Physics.Linecast(position, ear, RoomLayer, QueryTriggerInteraction.Ignore);
+            float step = 1f - Mathf.Exp(-fade);
+            if (!sound.overridingLowPass)
+            {
+                float cutoff = occluded ? Mathf.Clamp(2500f / (distance / (source.maxDistance / 2f)), 900f, 4000f) : 10000f;
+                lowPass.cutoffFrequency = Mathf.Lerp(lowPass.cutoffFrequency, cutoff, step);
+            }
+            if (!sound.useReverb || !HearsEcho()) return;
+            float level = SoundManager.Instance.echoEnabled
+                ? Mathf.Clamp(-4.5f * (distance / (source.maxDistance / 12f)), -1270f, -1f)
+                : Mathf.Clamp(-3.4f * (distance / (source.maxDistance / 5f)), -300f, -1f);
+            reverb.dryLevel = Mathf.Lerp(reverb.dryLevel, level, step);
+        }
+
+        private static bool HearsEcho()
+        {
+            PlayerControllerB player = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
+            if (player == null) return false;
+            return player.isInsideFactory || (player.isPlayerDead && player.spectatedPlayerScript != null && player.spectatedPlayerScript.isInsideFactory);
         }
 
         private static bool BeforeDoor(DoorLock __instance, bool ___hauntedDoor)

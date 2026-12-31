@@ -83,6 +83,9 @@ namespace SuperLiteLethal
             Probe probe = probes.GetOrCreateValue(camera.camera);
             int frame = Time.frameCount;
             if (frame < probe.RetryFrame || StackedCameras.Contains(camera)) return;
+            // Any other background, like the dark green of the ship's monitor, gets lost on this path.
+            Color background = camera.backgroundColorHDR;
+            if (camera.clearColorMode != HDAdditionalCameraData.ClearColorMode.Color || background.r != 0f || background.g != 0f || background.b != 0f) return;
             // Passes added by other mods may read the depth or the normals.
             if (settings.IsEnabled(FrameSettingsField.CustomPass) && CustomPassVolume.m_OverlappingPassVolumes.Count > 0) return;
 

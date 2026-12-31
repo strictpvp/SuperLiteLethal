@@ -17,8 +17,18 @@ namespace SuperLiteLethal
         {
             public static T Found;
             public static float NextSearch;
+
+            static Cache()
+            {
+                Forget += () =>
+                {
+                    Found = null;
+                    NextSearch = 0f;
+                };
+            }
         }
 
+        private static event Action Forget;
         private static EntranceTeleport outsideEntrance;
         private static EntranceTeleport insideEntrance;
 
@@ -39,6 +49,22 @@ namespace SuperLiteLethal
             harmony.Patch(AccessTools.DeclaredMethod(typeof(RoundManager), "FindMainEntranceScript"),
                 prefix: new HarmonyMethod(typeof(SceneSearchCache), nameof(BeforeFindMainEntrance)),
                 postfix: new HarmonyMethod(typeof(SceneSearchCache), nameof(AfterFindMainEntrance)));
+
+            // A new object must be found right away, as in the original search.
+            var appeared = new HarmonyMethod(typeof(SceneSearchCache), nameof(ForgetAll));
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(VehicleController), "Awake"), prefix: appeared);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(MineshaftElevatorController), "OnEnable"), prefix: appeared);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(ItemDropship), "Start"), prefix: appeared);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(DepositItemsDesk), "Start"), prefix: appeared);
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(EntranceTeleport), "Awake"), prefix: appeared);
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (_, _) => ForgetAll();
+        }
+
+        private static void ForgetAll()
+        {
+            outsideEntrance = null;
+            insideEntrance = null;
+            Forget?.Invoke();
         }
 
         public static T Find<T>() where T : Component
